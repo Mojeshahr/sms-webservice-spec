@@ -3,8 +3,8 @@
 # این فایل منبع حقیقت است. مستندات سایت، نمونه‌کدهای هر زبان و سرور MCP
 # همگی از همین‌جا مشتق می‌شوند؛ هیچ‌کدام نباید دستی با API هم‌گام شوند.
 #
-# پایه: swagger 2.0 منتشرشده روی https://www.payam-resan.com/api/V3/swagger.json
-# اختلاف‌های شناخته‌شده بین آن swagger و مستندات فعلی در README ثبت شده است.
+# منبع: قرارداد تأییدشده تیم سرویس و OpenAPI 3.0 منتشرشده روی
+# https://www.payam-resan.com/api/V3/swagger.json
 openapi: 3.1.0
 
 info:
@@ -22,14 +22,19 @@ info:
     - در متدهای `GET` به‌صورت پارامتر query
     - در متدهای `POST` به‌صورت یک فیلد در بدنه JSON
 
+    همه عملیات هدر اختیاری `source-app` را برای ثبت نام برنامه در گزارش
+    درخواست‌ها می‌پذیرند. حداکثر طول آن ۱۰۰ نویسه است و جایگزین `ApiKey` نیست.
+
     چون کلید در متدهای `GET` داخل نشانی می‌نشیند، در لاگ وب‌سرور، تاریخچه
     مرورگر و هدر `Referer` ثبت می‌شود. برای همین در محیط عملیاتی متدهای
     `POST` ترجیح دارند و کلید هرگز نباید در کد سمت کاربر قرار بگیرد.
 
     ## پاکت پاسخ
 
-    همه متدها با کد وضعیت `200` پاسخ می‌دهند، حتی وقتی درخواست ناموفق است.
-    موفقیت را باید از فیلد `Success` خواند، نه از کد وضعیت HTTP:
+    همه ۱۳ عملیات پاسخ‌های `200`، `429` و `default` را مستند کرده‌اند.
+    پاسخ `200` می‌تواند درخواست ناموفق را هم گزارش کند؛ موفقیت را از فیلد
+    `Success` در پاکت پاسخ بخوانید، نه فقط از کد وضعیت HTTP. پاسخ‌های خطای
+    محدودیت نرخ یا سرور ممکن است پاکت معمول JSON را نداشته باشند:
 
     - `Success` تنها نشانه معتبر موفقیت است
     - `ErrorCode` و `Error` علت شکست را می‌گویند و فقط وقتی معنا دارند که
@@ -62,8 +67,7 @@ info:
       فهرستی ساختگی از قالب‌ها برمی‌گرداند. این فهرست، قالب‌های واقعی
       حساب نیست؛ برای گرفتن فهرست واقعی قالب‌ها سرور عملیاتی را صدا بزنید.
       این متد از بررسی اعتبار معاف است و چیزی نمی‌فرستد.
-    - **مسیر ناموجود پاکت پاسخ ندارد.** قاعده «همیشه `200`» برای متدهای
-      موجود برقرار است؛ نشانی اشتباه `404` می‌گیرد با بدنه‌ای که فقط یک
+    - **مسیر ناموجود پاکت پاسخ ندارد.** نشانی اشتباه `404` می‌گیرد با بدنه‌ای که فقط یک
       فیلد `Message` دارد و نه `Success`. کدی که مستقیم سراغ `Success`
       برود، اینجا به‌جای پیام خطای خوانا به استثنا می‌خورد.
 
@@ -114,6 +118,8 @@ paths:
 
         برای ارسال عملیاتی `SendBulk` ترجیح دارد: کلید را از نشانی بیرون
         می‌برد و برای هر گیرنده شناسه پی‌گیری اختصاصی می‌پذیرد.
+
+        مجوز لازم برای کلید: `Send`.
       parameters:
         - name: ApiKey
           in: query
@@ -138,12 +144,52 @@ paths:
           description: شماره‌های گیرنده، جداشده با کاما. حداکثر ۹۹ شماره.
           schema: { type: string }
           example: 9121112222,9121113333
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SendResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Id: 123456789012345
+                      UserTraceId: 10001
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+                insufficient-credit:
+                  summary: اعتبار ناکافی
+                  value:
+                    Success: false
+                    ErrorCode: 19
+                    Error: اعتبار حساب کافی نیست
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /SendBulk:
     post:
@@ -156,17 +202,70 @@ paths:
         وضعیت را بگیرید، بدون اینکه لازم باشد `Id` سامانه را نگه دارید.
 
         روش پیشنهادی برای ارسال عملیاتی.
+
+        مجوز لازم برای کلید: `Send`.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/SendBulkRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
+                  Sender: 3000123456
+                  Text: پیام نمونه
+                  Recipients:
+                  - Destination: 989120000001
+                    UserTraceId: 10001
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SendResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Id: 123456789012345
+                      UserTraceId: 10001
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+                insufficient-credit:
+                  summary: اعتبار ناکافی
+                  value:
+                    Success: false
+                    ErrorCode: 19
+                    Error: اعتبار حساب کافی نیست
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /SendMultiple:
     post:
@@ -179,17 +278,70 @@ paths:
 
         برخلاف `SendBulk`، اینجا `Text` و `Sender` در سطح هر گیرنده تعریف
         می‌شوند، نه در سطح درخواست.
+
+        مجوز لازم برای کلید: `Send`.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/SendMultipleRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
+                  Recipients:
+                  - Sender: 3000123456
+                    Text: پیام نمونه
+                    Destination: 989120000001
+                    UserTraceId: 10001
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SendResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Id: 123456789012345
+                      UserTraceId: 10001
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+                insufficient-credit:
+                  summary: اعتبار ناکافی
+                  value:
+                    Success: false
+                    ErrorCode: 19
+                    Error: اعتبار حساب کافی نیست
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /SendTokenSingle:
     get:
@@ -208,6 +360,8 @@ paths:
 
         همین متد واریانت `POST` هم دارد، که برای محیط عملیاتی ترجیح دارد چون
         کلید و مقدار رمز یک‌بارمصرف را از نشانی بیرون می‌برد.
+
+        مجوز لازم برای کلید: `Send`. دسترسی OTP حساب نیز باید فعال باشد.
       parameters:
         - name: ApiKey
           in: query
@@ -280,12 +434,43 @@ paths:
           required: false
           description: مقدار جای‌گاه {10} در قالب.
           schema: { type: string }
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
+              examples:
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+                insufficient-credit:
+                  summary: اعتبار ناکافی
+                  value:
+                    Success: false
+                    ErrorCode: 19
+                    Error: اعتبار حساب کافی نیست
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
     post:
       operationId: SendTokenSingle
       tags: [قالب]
@@ -294,17 +479,59 @@ paths:
         همان `SendTokenSingle` با ورودی در بدنه درخواست. برای رمز یک‌بارمصرف
         این واریانت ترجیح دارد، چون نه کلید حساب و نه خود رمز در نشانی و
         لاگ وب‌سرور ثبت نمی‌شوند.
+
+        مجوز لازم برای کلید: `Send`. دسترسی OTP حساب نیز باید فعال باشد.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/SendTokenSingleRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
+                  TemplateKey: YOUR_APPROVED_TEMPLATE
+                  Destination: 989120000001
+                  p1: '123456'
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
+              examples:
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+                insufficient-credit:
+                  summary: اعتبار ناکافی
+                  value:
+                    Success: false
+                    ErrorCode: 19
+                    Error: اعتبار حساب کافی نیست
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /SendTokenSingleConcatParam:
     get:
@@ -314,7 +541,7 @@ paths:
       description: |-
         ارسال قالب به یک گیرنده با پارامترهای مرتب‌شده در یک رشته `p`. جداکننده مقدارها نقطه‌ویرگول `;` است؛ به‌جای فیلدهای جداگانه `p1` تا `p10`، مقدارها در همین رشته فرستاده می‌شوند.
 
-        وجود پارامتر `ApiKey` در query الزامی است؛ اسکیمای مقدار آن `string` یا `null` است.
+        وجود پارامترهای `ApiKey` و `TemplateKey` در query الزامی است؛ اسکیمای مقدار هر دو `string` یا `null` است.
 
         مجوز لازم برای کلید: `Send`. دسترسی OTP حساب نیز باید فعال باشد.
 
@@ -333,6 +560,7 @@ paths:
         example: YOUR_API_KEY
       - name: TemplateKey
         in: query
+        required: true
         description: کلید قالب تأییدشده رمز یک‌بارمصرف حساب؛ الزامی.
         schema:
           type:
@@ -416,7 +644,7 @@ paths:
       description: |-
         ارسال قالب به یک گیرنده با پارامترهای مرتب‌شده در یک رشته `p`. جداکننده مقدارها نقطه‌ویرگول `;` است؛ به‌جای فیلدهای جداگانه `p1` تا `p10`، مقدارها در همین رشته فرستاده می‌شوند.
 
-        بدنه JSON الزامی است و باید فیلد `ApiKey` داشته باشد؛ اسکیمای مقدار این فیلد `string` یا `null` است.
+        بدنه JSON الزامی است و باید فیلدهای `ApiKey` و `TemplateKey` را داشته باشد؛ مقدار `ApiKey` می‌تواند `string` یا `null` باشد، ولی مقدار `TemplateKey` باید `string` و غیر `null` باشد.
 
         مجوز لازم برای کلید: `Send`. دسترسی OTP حساب نیز باید فعال باشد.
       operationId: SendTokenSingleConcatParam
@@ -500,17 +728,73 @@ paths:
         یک قالب واحد، چند گیرنده، و برای هر گیرنده مجموعه پارامترهای خودش.
         پارامترها اینجا آرایه‌اند (`Parameters`)، نه `p1` تا `p10`، و ترتیب
         آرایه همان ترتیب جای‌گاه‌های `{1}`، `{2}`، … است.
+
+        مجوز لازم برای کلید: `Send`. دسترسی OTP حساب نیز باید فعال باشد.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/SendTokenMultiRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
+                  TemplateKey: YOUR_APPROVED_TEMPLATE
+                  Recipients:
+                  - Destination: 989120000001
+                    UserTraceId: 10001
+                    Parameters:
+                    - '123456'
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - UserTraceId: 10001
+                      Id: 123456789012345
+                      Sender: 3000123456
+                      FinalText: 'کد تأیید شما: 123456'
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+                insufficient-credit:
+                  summary: اعتبار ناکافی
+                  value:
+                    Success: false
+                    ErrorCode: 19
+                    Error: اعتبار حساب کافی نیست
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /TokenList:
     post:
@@ -521,17 +805,60 @@ paths:
         قالب‌های حساب را با کلید، متن و وضعیت تأییدشان برمی‌گرداند. برای پیدا
         کردن `TemplateKey` که متدهای ارسال قالب لازم دارند. روی سرور آزمایشی
         فهرستی ساختگی برمی‌گردد که برای آزمودن ادغام است، نه قالب‌های واقعی حساب.
+
+        مجوز لازم برای کلید: `Send`. دسترسی OTP حساب نیز باید فعال باشد.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ApiKeyOnlyRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenListResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Key: YOUR_APPROVED_TEMPLATE
+                      TextTemplate: 'کد تأیید شما: {1}'
+                      VoiceTemplate: null
+                      Status: 2
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /StatusById:
     post:
@@ -547,17 +874,60 @@ paths:
         تحویل، فاصله چند دقیقه‌ای بین ارسال و استعلام لازم است.
 
         فهرست کامل مقادیر در `codes/status-codes.yaml`.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/StatusByIdRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
+                  Ids:
+                  - 1
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StatusResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Id: 123456789012345
+                      UserTraceId: 10001
+                      StatusCode: 4
+                      Status: تحویل به گوشی
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /StatusByUserTraceId:
     post:
@@ -568,17 +938,60 @@ paths:
         همان `StatusById`، اما با شناسه‌هایی که خودتان هنگام ارسال تعیین
         کرده‌اید. اگر `UserTraceId` را کلید رکورد پایگاه داده خودتان بگذارید،
         دیگر لازم نیست `Id` سامانه را ذخیره کنید.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/StatusByUserTraceIdRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
+                  UserTraceIds:
+                  - 10001
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StatusResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Id: 123456789012345
+                      UserTraceId: 10001
+                      StatusCode: 4
+                      Status: تحویل به گوشی
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /AccountInfo:
     post:
@@ -590,17 +1003,57 @@ paths:
 
         سبک‌ترین متد سرویس، و مناسب‌ترین فراخوانی برای آزمودن درستی کلید:
         چیزی ارسال نمی‌کند و اعتباری مصرف نمی‌کند.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ApiKeyOnlyRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AccountInfoResponse' }
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                      Credit: 1000000
+                      AvailableSenders:
+                      - 3000123456
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 
   /GetInbox:
     post:
@@ -611,23 +1064,67 @@ paths:
         پیامک‌هایی را که کاربران به خطوط حساب شما فرستاده‌اند برمی‌گرداند.
 
         این متد یک استعلام است، نه webhook: سامانه چیزی به سرور شما نمی‌فرستد
-        و باید خودتان دوره‌ای فراخوانی کنید.
+        و باید خودتان دوره‌ای فراخوانی کنید. هر پیام فقط یک بار قابل دریافت
+        است؛ پیام‌های بازگردانده‌شده برای همیشه از صندوق ورودی حذف می‌شوند
+        و در فراخوانی بعدی دوباره در دسترس نیستند. پیام‌ها را بلافاصله پس از
+        دریافت در سامانه خود ذخیره کنید.
 
         فیلد فرستنده در پاسخ `Form` نام دارد. این غلط املایی در خود سرویس است
         و به‌عمد اصلاح نشده تا مستندات با پاسخ واقعی یکی بماند؛ در کد خودتان
         دنبال `From` نگردید.
+      parameters:
+        - name: source-app
+          in: header
+          required: false
+          description: نام اختیاری برنامه برای ثبت در گزارش درخواست‌های API؛ این هدر کلید دسترسی نیست.
+          schema: { type: string, maxLength: 100 }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ApiKeyOnlyRequest' }
+            examples:
+              request:
+                summary: نمونهٔ درخواست
+                value:
+                  ApiKey: YOUR_API_KEY
       responses:
         '200':
           description: پاسخ سامانه. موفقیت را از فیلد `Success` بخوانید.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InboxResponse' }
-
+              examples:
+                success:
+                  summary: پاسخ موفق
+                  value:
+                    Success: true
+                    ErrorCode: null
+                    Error: null
+                    Result:
+                    - Id: 123456789012345
+                      Text: پاسخ نمونه
+                      Form: 989120000001
+                      To: 3000123456
+                      Time: '2026-01-01 10:30:00'
+                invalid-key:
+                  summary: کلید نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 1
+                    Error: ApiKey نادرست است
+                    Result: null
+                invalid-input:
+                  summary: ورودی نامعتبر
+                  value:
+                    Success: false
+                    ErrorCode: 9
+                    Error: مقادیر ورودی نادرست است
+                    Result: null
+        '429':
+          description: تعداد درخواست بیش از حد مجاز است؛ زمان تلاش بعدی را از هدر پاسخ بخوانید.
+        default:
+          description: خطای ارتباط یا سرور؛ قالب پاسخ ممکن است با پاسخ معمول وب‌سرویس تفاوت داشته باشد.
 components:
 
   schemas:
@@ -698,8 +1195,9 @@ components:
         Success:
           type: boolean
           description: |
-            یگانه نشانه معتبر موفقیت. کد وضعیت HTTP در هر حالت `200` است و
-            نباید مبنای تصمیم قرار بگیرد.
+            نشانه موفقیت در پاسخ‌های دارای پاکت. پاسخ `200` به‌تنهایی موفقیت
+            عملیات را ثابت نمی‌کند. همه عملیات پاسخ‌های `429` و `default` هم
+            دارند؛ پاسخ خطای مسیر یا سرور ممکن است پاکت معمول را نداشته باشد.
         ErrorCode:
           $ref: '#/components/schemas/ErrorCode'
         Error:
@@ -710,6 +1208,7 @@ components:
     ApiKeyOnlyRequest:
       type: object
       required: [ApiKey]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
@@ -719,17 +1218,19 @@ components:
     SentMessage:
       type: object
       description: یک گیرنده در پاسخ متدهای ارسال متن.
+      additionalProperties: false
       properties:
         Id:
           type: integer
           format: int64
           description: شناسه سامانه. ورودی `StatusById`.
         UserTraceId:
-          type: integer
+          type: [integer, 'null']
           format: int64
           description: شناسه پی‌گیری که خودتان فرستاده‌اید. ورودی `StatusByUserTraceId`.
 
     SendResponse:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/ResponseEnvelope'
         - type: object
@@ -743,6 +1244,7 @@ components:
     SendBulkRecipient:
       type: object
       required: [Destination]
+      additionalProperties: false
       properties:
         Destination:
           type: integer
@@ -758,6 +1260,7 @@ components:
     SendBulkRequest:
       type: object
       required: [ApiKey, Text, Sender, Recipients]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
@@ -773,6 +1276,7 @@ components:
         Recipients:
           type: array
           description: حداکثر ۹۹ گیرنده.
+          minItems: 1
           maxItems: 99
           items:
             $ref: '#/components/schemas/SendBulkRecipient'
@@ -780,6 +1284,7 @@ components:
     SendMultipleRecipient:
       type: object
       required: [Sender, Text, Destination]
+      additionalProperties: false
       properties:
         Sender:
           type: integer
@@ -804,12 +1309,14 @@ components:
     SendMultipleRequest:
       type: object
       required: [ApiKey, Recipients]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
         Recipients:
           type: array
           description: حداکثر ۹۹ گیرنده. متن و خط فرستنده در سطح هر گیرنده تعریف می‌شود، نه در سطح درخواست.
+          minItems: 1
           maxItems: 99
           items:
             $ref: '#/components/schemas/SendMultipleRecipient'
@@ -819,9 +1326,10 @@ components:
     TokenSentMessage:
       type: object
       description: یک گیرنده در پاسخ متدهای ارسال قالب.
+      additionalProperties: false
       properties:
         UserTraceId:
-          type: integer
+          type: [integer, 'null']
           format: int64
           description: |
             شناسه پی‌گیری که خودتان فرستاده‌اید. ورودی `StatusByUserTraceId`.
@@ -842,10 +1350,11 @@ components:
             لزوماً یکی از خطوط `AvailableSenders` در پاسخ `AccountInfo`
             نیست؛ قالب می‌تواند به خط دیگری بسته باشد.
         FinalText:
-          type: string
+          type: [string, 'null']
           description: متن نهایی پس از جای‌گذاری پارامترها در قالب.
 
     TokenResponse:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/ResponseEnvelope'
         - type: object
@@ -858,6 +1367,7 @@ components:
     SendTokenSingleRequest:
       type: object
       required: [ApiKey, TemplateKey, Destination]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
@@ -906,6 +1416,7 @@ components:
     TokenRecipient:
       type: object
       required: [Destination]
+      additionalProperties: false
       properties:
         Destination:
           type: integer
@@ -935,6 +1446,7 @@ components:
     SendTokenMultiRequest:
       type: object
       required: [ApiKey, TemplateKey, Recipients]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
@@ -946,18 +1458,20 @@ components:
         Recipients:
           type: array
           description: حداکثر ۹۹ گیرنده، هر کدام با مقادیر قالب خودش.
+          minItems: 1
           maxItems: 99
           items:
             $ref: '#/components/schemas/TokenRecipient'
 
     TokenListDetail:
       type: object
+      additionalProperties: false
       properties:
         Key:
-          type: string
+          type: [string, 'null']
           description: همان `TemplateKey` که متدهای ارسال قالب می‌خواهند.
         TextTemplate:
-          type: string
+          type: [string, 'null']
           description: متن قالب، با جای‌گاه‌های `{1}`، `{2}`، … .
         VoiceTemplate:
           type: [string, 'null']
@@ -977,6 +1491,7 @@ components:
           enum: [1, 2, 3]
 
     TokenListResponse:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/ResponseEnvelope'
         - type: object
@@ -991,6 +1506,7 @@ components:
     StatusByIdRequest:
       type: object
       required: [ApiKey, Ids]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
@@ -1005,6 +1521,7 @@ components:
     StatusByUserTraceIdRequest:
       type: object
       required: [ApiKey, UserTraceIds]
+      additionalProperties: false
       properties:
         ApiKey:
           $ref: '#/components/schemas/ApiKey'
@@ -1018,6 +1535,7 @@ components:
 
     StatusItem:
       type: object
+      additionalProperties: false
       properties:
         Id:
           type: integer
@@ -1062,6 +1580,7 @@ components:
           description: شرح فارسی وضعیت، متناظر با `StatusCode`.
 
     StatusResponse:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/ResponseEnvelope'
         - type: object
@@ -1075,19 +1594,21 @@ components:
 
     AccountDetail:
       type: object
+      additionalProperties: false
       properties:
         Credit:
           type: number
-          format: double
+          format: decimal
           description: اعتبار باقی‌مانده حساب.
         AvailableSenders:
-          type: array
+          type: [array, 'null']
           description: خطوطی که می‌توانند `Sender` باشند.
           items:
             type: integer
             format: int64
 
     AccountInfoResponse:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/ResponseEnvelope'
         - type: object
@@ -1101,13 +1622,14 @@ components:
 
     InboxItem:
       type: object
+      additionalProperties: false
       properties:
         Id:
           type: integer
-          format: int32
+          format: int64
           description: شناسه پیامک دریافتی.
         Text:
-          type: string
+          type: [string, 'null']
           description: متن پیامکی که کاربر فرستاده است.
         Form:
           type: integer
@@ -1119,10 +1641,11 @@ components:
           format: int64
           description: خط حساب شما که پیامک به آن رسیده است.
         Time:
-          type: string
+          type: [string, 'null']
           description: زمان دریافت، به‌صورت رشته و آن‌طور که سامانه برمی‌گرداند.
 
     InboxResponse:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/ResponseEnvelope'
         - type: object
@@ -1137,6 +1660,7 @@ components:
       additionalProperties: false
       required:
       - ApiKey
+      - TemplateKey
       properties:
         ApiKey:
           type:
@@ -1145,9 +1669,7 @@ components:
           description: کلید API حساب؛ الزامی است و با توکن ورود پنل تفاوت دارد.
           example: YOUR_API_KEY
         TemplateKey:
-          type:
-          - string
-          - 'null'
+          type: string
           description: کلید قالب تأییدشده رمز یک‌بارمصرف حساب؛ الزامی.
         Destination:
           type: integer
@@ -1243,7 +1765,8 @@ components:
           type:
           - array
           - 'null'
-          description: نتیجه درخواست؛ در خطا برای داده‌ها null و برای نتیجه بولی false است.
+          description: نتیجه درخواست؛ در خطا برای داده‌ها null است. این قرارداد
+            برای این متد فقط آرایه یا null را تعریف می‌کند.
           items:
             $ref: '#/components/schemas/SendTokenSingleConcatParamRecipient'
     SendTokenSingleConcatParamRecipient:
@@ -1254,7 +1777,8 @@ components:
           type:
           - integer
           - 'null'
-          description: شناسه پیگیری عددی دلخواه شما؛ اختیاری و در پاسخ ارسال بازگردانده می‌شود.
+          description: شناسه پیگیری بازگردانده‌شده توسط سرویس؛ nullable است و
+            این متد ورودی UserTraceId ندارد.
           format: int64
         Id:
           type: integer
@@ -1262,9 +1786,10 @@ components:
           format: int64
         Sender:
           type: integer
-          description: شماره خط فرستنده؛ خطوط مجاز را از اطلاعات حساب بگیرید.
+          description: شماره خط فرستنده بازگردانده‌شده در پاسخ.
           format: int64
         FinalText:
           type:
           - string
           - 'null'
+          description: متن نهایی پس از جای‌گذاری پارامترها در قالب؛ این فیلد nullable است.
