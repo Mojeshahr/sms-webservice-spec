@@ -69,9 +69,8 @@ info:
     `p1` تا `p10` و `p` است.
 
     متدهای `SendOtp` و `SendVoiceOtp` کد ۴ تا ۸ رقمی را بدون قالب اختصاصی
-    می‌فرستند. فقط قالب با وضعیت `2` قابل ارسال است؛ وضعیت‌های در انتظار،
-    ردشده و رد قطعی قابل ارسال نیستند. جزئیات در
-    `codes/template-status.yaml` تعریف شده‌اند.
+    می‌فرستند. وضعیت‌های تأیید قالب در `codes/template-status.yaml`
+    تعریف شده‌اند.
 
     سهمیه ارسال OTP برای هر کاربر جداگانه در پنل کاربری مشخص می‌شود و به
     سهمیه ارسال روزانه و شبانه تقسیم شده است. کد خطای API برابر `20`
@@ -99,31 +98,17 @@ info:
     قالب جداگانه `yyyy-MM-dd HH:mm:ss` دارد.
     مقدار `sendTime: null` یعنی ارسال فوری.
 
-    ## تکرار درخواست و گزارش تحویل
+    ## گزارش تحویل
 
-    سیاست تکرار هر کد در `codes/error-codes.yaml` آمده است:
-    `never` یعنی درخواست بدون اصلاح علت خطا تکرار نشود؛ `backoff` یعنی
-    تلاش با فاصله افزایشی؛ `limit-reset` یعنی انتظار تا آزاد شدن سهمیه.
-    در متدهایی که ورودی `userTraceId` دارند، پس از timeout یا خطای داخلی،
-    پیش از ارسال مجدد با همان شناسه و متد `StatusByUserTraceId` ثبت شدن پیام
-    را بررسی کنید. متدهای `SendTokenSingle` و `SendTokenSingleConcatParam`
-    ورودی شناسه پیگیری ندارند؛ در صورت نیاز به این نوع پیگیری، از
-    `SendTokenMulti` با شناسه پیگیری هر گیرنده استفاده کنید. درخواست تغییر
-    داده را بدون احراز نتیجه درخواست قبلی، خودکار تکرار نکنید.
+    در متدهایی که ورودی `userTraceId` دارند، پس از قطع ارتباط، پیش از ارسال
+    دوباره ثبت شدن پیام را با همان شناسه و متد `StatusByUserTraceId` بررسی کنید.
+    متدهای `SendTokenSingle` و `SendTokenSingleConcatParam` ورودی شناسه پیگیری
+    ندارند؛ متد `SendTokenMulti` شناسه پیگیری هر گیرنده را می‌پذیرد.
 
-    برای `StatusById` و `StatusByUserTraceId` استعلام را دسته‌ای و با فاصله
-    چند دقیقه انجام دهید. روی مقدار عددی `statusCode` تصمیم بگیرید؛
-    فیلد `status` برای نمایش است.
-
-    | دسته | کدها | کار بعدی |
-    | --- | --- | --- |
-    | وضعیت در انتظار | `0`، `1`، `2`، `3`، `10` | دوباره استعلام کنید؛ دوباره ارسال نکنید. |
-    | وضعیت نهایی | `4` تا `7`، `9`، `11` تا `16` | استعلام را متوقف کنید. |
-    | وضعیت ارسال‌نشده | `17` تا `21` | مانع ارسال را مطابق جدول وضعیت برطرف کنید. |
-    | وضعیت پیدا‌نشده | `8` | شناسه و تعلق آن به حساب را بررسی کنید. |
-
-    این دسته‌بندی برای `ApiMessageStatus` است؛ برای وضعیت گیرندگان کمپین
-    از جدول مستقل `codes/campaign-recipient-status.yaml` استفاده می‌شود.
+    متدهای `StatusById` و `StatusByUserTraceId` آرایه‌ای از شناسه‌های رشته‌ای
+    می‌گیرند. کدهای وضعیت در `codes/status-codes.yaml` آمده‌اند.
+    وضعیت گیرنده کمپین از جدول مستقل `codes/campaign-recipient-status.yaml`
+    گرفته می‌شود.
 
     ## سرور آزمایشی
 
@@ -133,7 +118,6 @@ info:
     https://www.payam-resan.com/uapi/v4SandBox
     ```
 
-    محیط آزمایشی برای آزمودن درخواست بدون ارسال پیامک و مصرف اعتبار است.
     متد `SendMultiple` در این محیط ارائه نمی‌شود.
   contact:
     name: پشتیبانی پنل پیامکی پیام رسان
@@ -717,6 +701,7 @@ paths:
           example: YOUR_API_KEY
         - name: TemplateKey
           in: query
+          required: true
           description: کلید قالب تأییدشده رمز یک‌بارمصرف حساب؛ الزامی.
           schema:
             type: string
@@ -979,6 +964,7 @@ paths:
           example: YOUR_API_KEY
         - name: TemplateKey
           in: query
+          required: true
           description: کلید قالب تأییدشده رمز یک‌بارمصرف حساب؛ الزامی.
           schema:
             type: string
@@ -1224,8 +1210,6 @@ paths:
       summary: دریافت وضعیت تحویل با شناسه پیام.
       description: |-
         برای دریافت وضعیت تحویل پیام‌های همین حساب با شناسه‌هایی که متدهای ارسال برگردانده‌اند. شناسه‌ها در آرایه رشته‌ای `ids` فرستاده می‌شوند. کد و شرح وضعیت و دلیل رد، در نتیجه هر پیام قرار می‌گیرد.
-
-        استعلام را دسته‌ای و با فاصله چند دقیقه انجام دهید. دسته‌بندی توقف استعلام در `codes/status-codes.yaml` آمده است؛ وضعیت در انتظار را دوباره استعلام کنید و دوباره نفرستید.
       operationId: V4_StatusById
       parameters:
         - name: source-app
@@ -1301,8 +1285,6 @@ paths:
       summary: دریافت وضعیت تحویل با شناسه پیگیری شما.
       description: |-
         برای دریافت وضعیت تحویل با شناسه‌های پیگیری تعیین‌شده در زمان ارسال. شناسه‌ها در آرایه رشته‌ای `userTraceIds` فرستاده می‌شوند.
-
-        استعلام را دسته‌ای و با فاصله چند دقیقه انجام دهید. دسته‌بندی توقف استعلام در `codes/status-codes.yaml` آمده است؛ وضعیت در انتظار را دوباره استعلام کنید و دوباره نفرستید.
       operationId: V4_StatusByUserTraceId
       parameters:
         - name: source-app
@@ -1564,7 +1546,7 @@ paths:
                     error: null
                     result:
                       - id: '510000000000000001'
-                        name: مخاطبان نمونه
+                        name: دفترچه نمونه
                         contactCount: 1
                         note: null
                         iconKey: null
@@ -1620,7 +1602,7 @@ paths:
                 summary: نمونهٔ درخواست
                 value:
                   apiKey: YOUR_API_KEY
-                  name: مخاطبان نمونه
+                  name: دفترچه نمونه
                   note: نمونهٔ راهنما
         required: true
         x-position: 1
@@ -1693,7 +1675,7 @@ paths:
                 summary: نمونهٔ درخواست
                 value:
                   apiKey: YOUR_API_KEY
-                  name: مخاطبان نمونه
+                  name: دفترچه نمونه
                   contacts:
                     - mobile: 989120000001
                       firstName: علی
@@ -2822,7 +2804,7 @@ components:
         * 13: رد شد
         * 14: سقف ارسال
         * 15: اعتبار ناکافی
-        * 16: ارسال نشد — خطای قیمت‌گذاری
+        * 16: خطای قیمت‌گذاری
         * 17: اعتبار نماینده ناکافی
         * 18: در انتظار بررسی
         * 19: در انتظار بررسی
@@ -2836,17 +2818,19 @@ components:
         * 27: شماره نامعتبر
         * 28: حساب فعال نشده
         * 29: ارسال تکراری
-        * 30: طول متن بیش از حد مجاز
-        * 100: گیرنده مسدود
+        * 30: متن طولانی
+        * 100: مسدود تبلیغاتی
         * 101: متن رد شد
         * 102: لغو دریافت نزد اپراتور
         * 103: خط غیرفعال نزد اپراتور
-        * 104: لینک برای این خط مجاز نیست
+        * 104: خط بدون مجوز لینک
         * 150: رسیده به مخابرات
         * 152: تحویل شد
         * 154: تحویل نشد
         * 155: خطای اپراتور
-        * 156: نامشخص جدول کدها در `codes/campaign-recipient-status.yaml`.
+        * 156: نتیجه نامشخص
+
+        جدول کدها در `codes/campaign-recipient-status.yaml`.
       enum:
         - 1
         - 10
@@ -2888,7 +2872,7 @@ components:
         - رد شد
         - سقف ارسال
         - اعتبار ناکافی
-        - ارسال نشد — خطای قیمت‌گذاری
+        - خطای قیمت‌گذاری
         - اعتبار نماینده ناکافی
         - در انتظار بررسی
         - در انتظار بررسی
@@ -2902,17 +2886,17 @@ components:
         - شماره نامعتبر
         - حساب فعال نشده
         - ارسال تکراری
-        - طول متن بیش از حد مجاز
-        - گیرنده مسدود
+        - متن طولانی
+        - مسدود تبلیغاتی
         - متن رد شد
         - لغو دریافت نزد اپراتور
         - خط غیرفعال نزد اپراتور
-        - لینک برای این خط مجاز نیست
+        - خط بدون مجوز لینک
         - رسیده به مخابرات
         - تحویل شد
         - تحویل نشد
         - خطای اپراتور
-        - نامشخص
+        - نتیجه نامشخص
     ApiResponseOfApiPagedResponseOfApiCampaignInfoResponse:
       type: object
       description: پاکت پاسخ نسخه ۴ شامل `success`، `errorCode`، `error`، `moreInfo` و `result`
@@ -3184,6 +3168,7 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - recipients
       properties:
         apiKey:
           type: string
@@ -3199,6 +3184,7 @@ components:
         recipients:
           type: array
           description: گیرندگان پیام؛ دست‌کم یک گیرنده لازم است.
+          minItems: 1
           items:
             $ref: '#/components/schemas/SendBulkRecipient'
         sendTime:
@@ -3229,6 +3215,7 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - recipients
       properties:
         apiKey:
           type: string
@@ -3237,6 +3224,7 @@ components:
         recipients:
           type: array
           description: گیرندگان پیام؛ دست‌کم یک گیرنده لازم است.
+          minItems: 1
           items:
             $ref: '#/components/schemas/SendMultipleRecipient'
     SendMultipleRecipient:
@@ -3375,6 +3363,8 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - templateKey
+        - recipients
       properties:
         apiKey:
           type: string
@@ -3386,6 +3376,7 @@ components:
         recipients:
           type: array
           description: گیرندگان پیام؛ دست‌کم یک گیرنده لازم است.
+          minItems: 1
           items:
             $ref: '#/components/schemas/OtpRequestItem'
     OtpRequestItem:
@@ -3412,6 +3403,7 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - templateKey
       properties:
         apiKey:
           type: string
@@ -3480,6 +3472,7 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - templateKey
       properties:
         apiKey:
           type: string
@@ -3540,7 +3533,7 @@ components:
           description: متن قالب همراه با جای پارامترها.
         status:
           $ref: '#/components/schemas/TokenListItemStatus'
-          description: وضعیت تأیید قالب؛ فقط مقدار 2 قابل ارسال است. جدول وضعیت در `codes/template-status.yaml`.
+          description: وضعیت تأیید قالب. جدول وضعیت در `codes/template-status.yaml`.
     TokenListItemStatus:
       type: integer
       description: وضعیت تأیید قالب رمز یک‌بارمصرف. جدول کدها در `codes/template-status.yaml`.
@@ -3690,9 +3683,9 @@ components:
         - منقضی
         - نامشخص
         - دریافت کننده نامعتبر
-        - گیرنده در شماره‌های مسدود اکانت شماست
+        - گیرنده در لیست سیاه کاربر است
         - گیرنده نامعتبر
-        - متن بلاک
+        - متن حاوی کلمه ممنوع
         - لغو دریافت توسط گیرنده
         - بلاک شده
         - اتمام سقف ارسال روزانه
@@ -3965,6 +3958,7 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - name
       properties:
         apiKey:
           type: string
@@ -4057,6 +4051,8 @@ components:
       additionalProperties: false
       required:
         - apiKey
+        - name
+        - contacts
       properties:
         apiKey:
           type: string
@@ -4078,11 +4074,14 @@ components:
         contacts:
           type: array
           description: مخاطبان برای افزودن یا ویرایش در گروه.
+          minItems: 1
           items:
             $ref: '#/components/schemas/PhonebookContactInput'
     PhonebookContactInput:
       type: object
       additionalProperties: false
+      required:
+        - mobile
       properties:
         mobile:
           type: integer

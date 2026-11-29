@@ -3,46 +3,40 @@
 version: 4
 sources:
   api: https://www.payam-resan.com/uapi/v4/swagger.json
-  captured: '2026-11-12'
-  sha256: 3406d26a3258370a7034ebdb8fa42f8b775938ecd2e0785991b3f8bf9e5ab968
-  verification: published-swagger-and-approved-v3-policy-review
-  policy_reference: ../../v3/codes/template-status.yaml
-  policy_basis: تطبیق وضعیت‌های تأیید، انتظار و رد قالب‌ها با مرجع تأییدشده نسخه ۳؛ رد قطعی
-    در نسخه ۴ کد مستقل دارد.
+  captured: '2026-11-29'
+  sha256: 14d83cae21d629e28acfb646ee0cea5190fa59109545e8b71df2a1f0c497e134
+  verification: published-swagger-only
 schema: TokenListItemStatus
 codes:
   - code: 1
     name: Pending
     fa: در انتظار تأیید
-    sendable: false
+    sendable: null
     in_api: true
     confirmed: false
-    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند. سیاست ارسال از حالت تأیید هم‌معنای
-      مرجع نسخه ۳ اعمال شده است؛ وضعیت رد قطعی در نسخه ۴ کد مستقل دارد.
-    description: قالب در انتظار تأیید است و تا تأیید نشود قابل ارسال نیست.
+    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
+    description: در انتظار تأیید
   - code: 2
     name: Approved
     fa: تأییدشده
-    sendable: true
+    sendable: null
     in_api: true
     confirmed: false
-    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند. سیاست ارسال از حالت تأیید هم‌معنای
-      مرجع نسخه ۳ اعمال شده است؛ وضعیت رد قطعی در نسخه ۴ کد مستقل دارد.
-    description: قالب تأیید شده و قابل ارسال است.
+    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
+    description: تأییدشده
   - code: 3
     name: Rejected
     fa: ردشده
-    sendable: false
+    sendable: null
     in_api: true
     confirmed: false
-    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند. سیاست ارسال از حالت تأیید هم‌معنای
-      مرجع نسخه ۳ اعمال شده است؛ وضعیت رد قطعی در نسخه ۴ کد مستقل دارد.
-    description: قالب رد شده و قابل ارسال نیست.
+    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
+    description: ردشده
   - code: 4
     name: RejectedPermanently
     fa: رد قطعی
-    sendable: false
+    sendable: null
     in_api: true
     confirmed: false
-    note: این قالب به‌طور قطعی رد شده است و برای ارسال قابل استفاده نیست.
-    description: قالب به‌طور قطعی رد شده و قابل ارسال نیست.
+    note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
+    description: رد قطعی

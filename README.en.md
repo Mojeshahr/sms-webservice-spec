@@ -82,12 +82,16 @@ Fields with `format: date-time-local` use `YYYY-MM-DDTHH:mm:ss` with an
 optional fractional second and no timezone suffix. Campaign examples retain
 this wire format.
 
-Following comparison of functionality and code meanings, the approved V3
-policies provide the V4 reference for 19 equivalent errors, all 22 delivery
-states, batch polling at intervals of a few minutes, and sending only approved
-templates. V4 exposes permanent template rejection separately as state `4`.
-V4 API error `20` means an OTP quota limit; HTTP rate limiting uses `429`.
-The V4 code tables record the source of each policy.
+V4 independently publishes 24 API errors, 22 delivery states and four
+template states, including permanent rejection as state `4`. API error `20`
+means an OTP quota limit; HTTP rate limiting uses `429`. Each V4 code table
+records its own Swagger source, capture date and hash.
+
+The template-send operations require `TemplateKey` in GET and `templateKey`
+in JSON. The `recipients` arrays in `Send`, `SendBulk`, `SendMultiple` and
+`SendTokenMulti` require at least one item. Phonebook creation requires
+`name`; creation with contacts also requires a nonempty `contacts` array,
+and every contact requires `mobile`.
 
 ## What you need to know about V3 responses
 

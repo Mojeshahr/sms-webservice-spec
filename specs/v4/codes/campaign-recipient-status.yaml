@@ -3,8 +3,8 @@
 version: 4
 sources:
   api: https://www.payam-resan.com/uapi/v4/swagger.json
-  captured: '2026-11-12'
-  sha256: 3406d26a3258370a7034ebdb8fa42f8b775938ecd2e0785991b3f8bf9e5ab968
+  captured: '2026-11-29'
+  sha256: 14d83cae21d629e28acfb646ee0cea5190fa59109545e8b71df2a1f0c497e134
   verification: published-swagger-only
 schema: SentMessageStatus
 codes:
@@ -52,7 +52,7 @@ codes:
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
   - code: 16
     name: null
-    fa: ارسال نشد — خطای قیمت‌گذاری
+    fa: خطای قیمت‌گذاری
     in_api: true
     confirmed: false
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
@@ -136,13 +136,13 @@ codes:
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
   - code: 30
     name: null
-    fa: طول متن بیش از حد مجاز
+    fa: متن طولانی
     in_api: true
     confirmed: false
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
   - code: 100
     name: null
-    fa: گیرنده مسدود
+    fa: مسدود تبلیغاتی
     in_api: true
     confirmed: false
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
@@ -166,7 +166,7 @@ codes:
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
   - code: 104
     name: null
-    fa: لینک برای این خط مجاز نیست
+    fa: خط بدون مجوز لینک
     in_api: true
     confirmed: false
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
@@ -196,7 +196,7 @@ codes:
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
   - code: 156
     name: null
-    fa: نامشخص
+    fa: نتیجه نامشخص
     in_api: true
     confirmed: false
     note: کد و شرح از Swagger رسمی نسخه ۴ استخراج شده‌اند.
