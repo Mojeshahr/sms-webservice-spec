@@ -62,10 +62,12 @@ Source verification and runtime confirmation are recorded separately.
 In code tables, `confirmed: false` means there is no independent runtime
 confirmation; code values and labels still follow the recorded source.
 
-Our confirmed sandbox bases are:
+Our sandbox bases are:
 
 - V3: `https://www.payam-resan.com/api/V3SandBox`
-- V4: `https://www.payam-resan.com/uapi/v4SandBox`
+- V4: `https://www.payam-resan.com/uapi/v4/sandbox`
+
+The V3 address is team-confirmed; the V4 address is published in V4 Swagger.
 
 Our published contract excludes V4 `SendMultiple` from sandbox.
 

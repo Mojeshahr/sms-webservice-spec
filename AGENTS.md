@@ -62,8 +62,9 @@ mark unresolved questions as resolved to make checks pass.
   rules preserved. V4 independently publishes 1–4, including
   `RejectedPermanently`; its policies require V4-specific evidence.
 
-Our confirmed sandbox bases are V3 `/api/V3SandBox` and V4 `/uapi/v4SandBox`,
-as confirmed by the user. Do not replace them with obsolete addresses. V4 `SendMultiple` is
+Our V3 sandbox base is `/api/V3SandBox`, as confirmed by the user.
+Our V4 sandbox base is `/uapi/v4/sandbox`, as published in V4 Swagger.
+Preserve these version-specific addresses. V4 `SendMultiple` is
 production-only in our published contract. Do not promise other sandbox
 behavior that the user has not confirmed.
 

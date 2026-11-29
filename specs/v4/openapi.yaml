@@ -115,7 +115,7 @@ info:
     پایه محیط آزمایشی نسخه ۴:
 
     ```
-    https://www.payam-resan.com/uapi/v4SandBox
+    https://www.payam-resan.com/uapi/v4/sandbox
     ```
 
     متد `SendMultiple` در این محیط ارائه نمی‌شود.
@@ -131,7 +131,7 @@ externalDocs:
 servers:
   - url: https://www.payam-resan.com/uapi/v4
     description: سرور عملیاتی
-  - url: https://www.payam-resan.com/uapi/v4SandBox
+  - url: https://www.payam-resan.com/uapi/v4/sandbox
     description: سرور آزمایشی؛ متد SendMultiple در این محیط ارائه نمی‌شود.
 tags:
   - name: ارسال
