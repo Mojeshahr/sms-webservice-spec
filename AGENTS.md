@@ -14,9 +14,15 @@ Use each version's Swagger independently for additions:
 - V3: https://www.payam-resan.com/api/V3/swagger.json
 - V4: https://www.payam-resan.com/uapi/v4/swagger.json
 
+URL V1 has one GET sending operation at `/APISend.aspx`, maintained under
+`specs/url-v1/`. Its source is our development team's implementation reference;
+record source review separately from runtime confirmation. Keep its query credentials and
+panel-result flags separate from SOAP and REST contracts.
+Do not publish internal repository names, file paths, commit identifiers or
+internal source hashes in documentation or specification metadata.
 V3 publishes 13 operations across 11 paths; V4 publishes 26 across 24.
-Specifications and code tables are maintained directly under `specs/v3/`
-and `specs/v4/`. Update these files in place. Do not add source-copy
+Specifications and code tables are maintained directly under `specs/url-v1/`,
+`specs/v3/` and `specs/v4/`. Update these files in place. Do not add source-copy
 directories, approval manifests, generators or test directories.
 Preserve V3 descriptions, constraints, examples, code rows, retry rules,
 polling policies, template/panel mappings and confirmed metadata.
@@ -56,8 +62,10 @@ mark unresolved questions as resolved to make checks pass.
   implementation correction requires an explicit contract change.
 - HTTP status is separate from API errors, delivery and campaign enums.
   `default` is not numeric. HTTP 200 requires checking the success envelope.
-- The API key is a required query parameter on GET or a JSON property on POST.
+- In V3 and V4, the API key is a required query parameter on GET or a JSON property on POST.
   Do not invent a header security scheme for the JSON credential.
+- URL V1 uses the required query fields `Username`, `Password`, `From`, `To`
+  and `Text`. Its `0` and `1` text results describe reaching the panel, not delivery.
 - V3 template states are 1–3, with the approved panel mappings and sendability
   rules preserved. V4 independently publishes 1–4, including
   `RejectedPermanently`; its policies require V4-specific evidence.
@@ -93,6 +101,8 @@ Preserve the brand spelling `پیام رسان`, with a real space, and the link
 python3 scripts/validate.py
 docker run --rm -v "$PWD:/spec" -w /spec redocly/cli lint specs/v3/openapi.yaml specs/v4/openapi.yaml
 ```
+
+Include `specs/url-v1/openapi.yaml` in the Redocly invocation when checking URL V1.
 
 Podman may replace Docker. The validator checks code-table consistency,
 references, operation metadata and Persian README formatting. Preserve the

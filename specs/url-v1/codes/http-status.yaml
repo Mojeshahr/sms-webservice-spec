@@ -1,0 +1,30 @@
+version: url-v1
+sources:
+  specification: ../openapi.yaml
+  verification: implementation-review
+  captured: '2026-11-29'
+  team: تیم توسعه پیام رسان
+guidance:
+  - بازه 2XX وضعیت HTTP موفق است؛ نتیجه پنل باید جداگانه بررسی شود.
+  - پاسخ default کد عددی HTTP نیست.
+schema_document: ../openapi.yaml
+operations:
+  - method: GET
+    path: /APISend.aspx
+    operation_id: UrlV1Send
+    responses:
+      '2XX':
+        description: پاسخ HTTP موفق؛ نتیجه رسیدن درخواست به پنل را از بدنه متنی بخوانید.
+        content:
+          '*/*':
+            schema:
+              $ref: '#/components/schemas/PanelResult'
+            examples:
+              reached-panel:
+                summary: درخواست به پنل رسیده است
+                value: '1'
+              did-not-reach-panel:
+                summary: درخواست به پنل نرسیده است
+                value: '0'
+      default:
+        description: پاسخ HTTP ناموفق؛ قالب بدنه ممکن است با نتیجه متنی پنل تفاوت داشته باشد.

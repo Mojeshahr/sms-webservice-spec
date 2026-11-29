@@ -1,0 +1,20 @@
+version: url-v1
+sources:
+  specification: ../openapi.yaml
+  verification: implementation-review
+  captured: '2026-11-29'
+  team: تیم توسعه پیام رسان
+guidance:
+  - نتیجه پنل یک مقدار متنی است؛ ابتدا وضعیت HTTP را جداگانه بررسی کنید.
+  - مقدار نتیجه پنل وضعیت تحویل پیامک یا شناسه پیام نیست.
+codes:
+  - code: '0'
+    fa: درخواست به پنل نرسیده است.
+    exists: true
+    confirmed: false
+    retry: null
+  - code: '1'
+    fa: درخواست به پنل رسیده است.
+    exists: true
+    confirmed: false
+    retry: null

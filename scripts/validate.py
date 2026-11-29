@@ -75,6 +75,9 @@ V4_TABLES = [
     ("campaign-filter-status.yaml", ["CampaignState"], "فیلتر کمپین"),
     ("campaign-recipient-status.yaml", ["SentMessageStatus"], "وضعیت گیرنده کمپین"),
 ]
+URL_V1_TABLES = [
+    ("result-codes.yaml", ["PanelResult"], "نتیجه پنل"),
+]
 
 errors = []
 warnings = []
@@ -123,7 +126,8 @@ def dig(node, keys):
 
 
 def check_codes(label, version_dir, schemas):
-    for filename, keys, what in (V4_TABLES if label == "v4" else TABLES):
+    tables = {"v4": V4_TABLES, "url-v1": URL_V1_TABLES}.get(label, TABLES)
+    for filename, keys, what in tables:
         table_path = version_dir / "codes" / filename
         node = dig(schemas, keys)
         # A version without this response model has no corresponding code enum to reconcile.

@@ -10,7 +10,7 @@
 منبع واحدی که مستندات، نمونه‌کدها و سرور MCP از آن مشتق می‌شوند
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-0a7cbd)](specs/v3/openapi.yaml)
-[![API](https://img.shields.io/badge/API-V3%20%2B%20V4-777bb4)](https://payam-resan.com)
+[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
 [![Lint](https://img.shields.io/badge/redocly-clean-2ea44f)](redocly.yaml)
 [![License](https://img.shields.io/badge/license-MIT-6e7781)](LICENSE)
 
@@ -29,6 +29,9 @@
 
 ```text
 specs/
+├── url-v1/
+│   ├── openapi.yaml
+│   └── codes/
 ├── v3/
 │   ├── openapi.yaml
 │   └── codes/
@@ -39,14 +42,19 @@ scripts/
 └── validate.py
 ```
 
+توصیف [نسخه نشانی ۱](specs/url-v1/openapi.yaml) شامل یک عملیات ارسال است.
 توصیف [نسخه ۳](specs/v3/openapi.yaml) شامل ۱۳ عملیات در ۱۱ مسیر است.
 توصیف [نسخه ۴](specs/v4/openapi.yaml) شامل ۲۶ عملیات در ۲۴ مسیر است.
+نسخه پیشنهادی برای پیاده‌سازی تازه، نسخه ۴ است.
 هر نسخه پوشه مستقل دارد؛ افزودن نسخه تازه موجب جابه‌جایی یا تغییر نام فایل‌های نسخه‌های موجود نمی‌شود.
 
 توصیف‌های OpenAPI و جدول‌های کد مستقیماً در پوشه `specs/` نگهداری می‌شوند.
 تغییر هر نسخه باید اطلاعات تأییدشده آن نسخه را حفظ کند.
 
 ## مبنای صحت قرارداد
+
+مرجع نسخه نشانی ۱ توسط تیم توسعه ما نگهداری می‌شود.
+بررسی پیاده‌سازی و تأیید زمان اجرا جداگانه ثبت می‌شوند.
 
 مرجع نسخه ۳ شامل اطلاعات تأییدشده مستقیم تیم توسعه و افزوده‌های Swagger است.
 توضیح‌ها، خطاها، سیاست‌های تلاش دوباره و استعلام وضعیت از
@@ -69,6 +77,25 @@ scripts/
 نشانی نسخه ۳ تأییدشده تیم است؛ نشانی نسخه ۴ در Swagger همان نسخه منتشر شده است.
 
 متد `SendMultiple` نسخه ۴ طبق قرارداد منتشرشده در محیط آزمایشی ارائه نمی‌شود.
+
+## قرارداد نسخه نشانی ۱
+
+مرجع [نسخه نشانی ۱](specs/url-v1/openapi.yaml) درخواست
+ارسال `GET https://www.payam-resan.com/APISend.aspx` را با پنج پارامتر الزامی
+شامل `Username`، `Password`، `From`، `To` و `Text` در query توصیف می‌کند.
+مقدارها رشته هستند و باید URL-encode شوند. اطلاعات ورود و متن پیام در
+نشانی قرار می‌گیرند؛ نشانی کامل درخواست را در گزارش‌ها ثبت نکنید.
+
+پس از دریافت پاسخ HTTP موفق، فاصله‌های ابتدا و انتهای بدنه را حذف و مقدار
+را به‌صورت رشته مقایسه کنید: مقدار `1` یعنی درخواست به پنل رسیده و `0` یعنی
+نرسیده است. هیچ‌یک وضعیت تحویل یا شناسه پیام نیستند.
+جدول [نتیجه پنل](specs/url-v1/codes/result-codes.yaml) و
+فهرست [پاسخ‌های HTTP](specs/url-v1/codes/http-status.yaml) این دو را جدا توصیف می‌کنند.
+
+عملیات دارای نمونه‌های cURL و PHP در بخش `x-codeSamples` است. هر دو نمونه
+اطلاعات ورود، فرستنده، گیرنده و متن را از تنظیمات محیط می‌خوانند.
+اجرای هر نمونه پیامک واقعی می‌فرستد. ردیف‌های نتیجه مقدار `confirmed: false`
+دارند، چون منبع آن‌ها بررسی پیاده‌سازی است و تأیید مستقل زمان اجرا ثبت نشده است.
 
 ## قرارداد نسخه ۴
 
@@ -219,7 +246,7 @@ python3 scripts/validate.py
 بررسی مستقل OpenAPI با تصویر Redocly انجام می‌شود:
 
 ```bash
-docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/v3/openapi.yaml specs/v4/openapi.yaml
+docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
 ```
 
 امکان استفاده از Podman به‌جای Docker وجود دارد. برای تصویر از پیش دریافت‌شده،

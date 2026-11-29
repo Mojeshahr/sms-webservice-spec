@@ -10,7 +10,7 @@ The machine readable description of the <a href="https://payam-resan.com"><b>Pay
 the single source that the documentation, the language examples and the MCP server derive from
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-0a7cbd)](specs/v3/openapi.yaml)
-[![API](https://img.shields.io/badge/API-V3%20%2B%20V4-777bb4)](https://payam-resan.com)
+[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
 [![Lint](https://img.shields.io/badge/redocly-clean-2ea44f)](redocly.yaml)
 [![License](https://img.shields.io/badge/license-MIT-6e7781)](LICENSE)
 
@@ -29,6 +29,9 @@ and engineering teams are responsible for keeping them consistent with the servi
 
 ```text
 specs/
+├── url-v1/
+│   ├── openapi.yaml
+│   └── codes/
 ├── v3/
 │   ├── openapi.yaml
 │   └── codes/
@@ -39,8 +42,10 @@ scripts/
 └── validate.py
 ```
 
+[URL V1](specs/url-v1/openapi.yaml) contains one sending operation;
 [V3](specs/v3/openapi.yaml) contains 13 operations across 11 paths;
 [V4](specs/v4/openapi.yaml) contains 26 operations across 24 paths.
+For new implementations, use V4.
 Each version has its own folder. Adding a version does not move or rename
 existing version files.
 
@@ -48,6 +53,9 @@ OpenAPI definitions and code tables are maintained directly under `specs/`.
 Changes must preserve each version's verified technical information.
 
 ## Contract evidence
+
+Our development team maintains the URL V1 reference. Implementation review
+and runtime confirmation are recorded separately.
 
 V3 combines the development team's approved reference with additive Swagger
 information. Descriptions, errors, retry and polling policies are preserved
@@ -70,6 +78,24 @@ Our sandbox bases are:
 The V3 address is team-confirmed; the V4 address is published in V4 Swagger.
 
 Our published contract excludes V4 `SendMultiple` from sandbox.
+
+## URL V1 contract
+
+Our [URL V1 reference](specs/url-v1/openapi.yaml) documents
+`GET https://www.payam-resan.com/APISend.aspx` with five required query
+parameters: `Username`, `Password`, `From`, `To` and `Text`. Their values are
+strings and must be URL-encoded. Credentials and message text travel in the URL;
+keep complete request URLs out of logs.
+
+After a successful HTTP response, trim the response body and compare it as text:
+`1` means the request reached the panel; `0` means it did not. Neither value is
+a delivery status or message ID. The [panel-result table](specs/url-v1/codes/result-codes.yaml)
+and [HTTP inventory](specs/url-v1/codes/http-status.yaml) describe these separately.
+
+The operation includes cURL and PHP samples under `x-codeSamples`. Both use
+environment settings for credentials, sender, recipient and message. Running
+either sample sends a real SMS. Result rows retain `confirmed: false` because
+their source is the implementation review, without independent live confirmation.
 
 ## V4 contract
 
@@ -113,11 +139,11 @@ and every contact requires `mobile`.
 
 Three V3 behaviours of the service that shape every integration:
 
-| Behaviour | What it means for you |
-|---|---|
+| Behaviour                                                          | What it means for you                                                                              |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | All 13 V3 operations document `200`, `429` and `default` responses | inspect `Success` when the normal envelope is present; HTTP errors may use another response format |
-| `ErrorCode` means something only on failure | until `Success` is `false`, reading it is meaningless |
-| The key travels inside the request | a query parameter on `GET`, a body field on `POST`, never a header |
+| `ErrorCode` means something only on failure                        | until `Success` is `false`, reading it is meaningless                                              |
+| The key travels inside the request                                 | a query parameter on `GET`, a body field on `POST`, never a header                                 |
 
 All three V3 behaviours are described in full in the `info` section of
 [`openapi.yaml`](specs/v3/openapi.yaml).
@@ -135,12 +161,12 @@ So the V3 numbers stay in the spec, the text lives in `specs/v3/codes/`, and
 
 ## V3 code-table coverage
 
-| Table | What it holds |
-|---|---|
-| [HTTP responses](specs/v3/codes/http-status.yaml) | responses, schemas and examples for all 13 operations |
-| [`error-codes.yaml`](specs/v3/codes/error-codes.yaml) | 20 current error codes and one retained non-current row, with causes, remedies and `retry` classes |
-| [`status-codes.yaml`](specs/v3/codes/status-codes.yaml) | 22 message states, `0` to `21`, each with a `disposition` |
-| [`template-status.yaml`](specs/v3/codes/template-status.yaml) | 3 template approval states |
+| Table                                                         | What it holds                                                                                      |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [HTTP responses](specs/v3/codes/http-status.yaml)             | responses, schemas and examples for all 13 operations                                              |
+| [`error-codes.yaml`](specs/v3/codes/error-codes.yaml)         | 20 current error codes and one retained non-current row, with causes, remedies and `retry` classes |
+| [`status-codes.yaml`](specs/v3/codes/status-codes.yaml)       | 22 message states, `0` to `21`, each with a `disposition`                                          |
+| [`template-status.yaml`](specs/v3/codes/template-status.yaml) | 3 template approval states                                                                         |
 
 The `retry` class says whether repeating a request can help, and `disposition`
 says when a status polling loop should stop. Both exist so that a program can
@@ -151,11 +177,11 @@ excluded from the current V3 error enum.
 
 ## V3 integration details
 
-| Detail | What to do |
-|---|---|
-| V3 `GetInbox` retrieval | returned messages are permanently removed from the inbox; store them immediately because they can only be retrieved once |
-| The sender field in V3 `GetInbox` | it is named `Form`, not `From`. It is documented exactly that way so your code matches the real response |
-| V3 template status | the API publishes states `1`–`3`, and only `2` is sendable; the panel separates two rejection states, but the API returns `3` for both |
+| Detail                            | What to do                                                                                                                             |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| V3 `GetInbox` retrieval           | returned messages are permanently removed from the inbox; store them immediately because they can only be retrieved once               |
+| The sender field in V3 `GetInbox` | it is named `Form`, not `From`. It is documented exactly that way so your code matches the real response                               |
+| V3 template status                | the API publishes states `1`–`3`, and only `2` is sendable; the panel separates two rejection states, but the API returns `3` for both |
 
 ## V3 request and schema details
 
@@ -178,15 +204,15 @@ fields explicitly; inbox message IDs use `int64` and account credit uses the
 
 ## V4 code-table coverage
 
-| Table | Contents |
-| --- | --- |
-| [V4 HTTP responses](specs/v4/codes/http-status.yaml) | 26 operations |
-| [V4 errors](specs/v4/codes/error-codes.yaml) | 24 codes |
-| [V4 delivery](specs/v4/codes/status-codes.yaml) | 22 states |
-| [V4 templates](specs/v4/codes/template-status.yaml) | 4 states |
-| [Campaign progress](specs/v4/codes/campaign-status.yaml) | 6 states |
-| [Campaign filters](specs/v4/codes/campaign-filter-status.yaml) | 3 values |
-| [Campaign recipients](specs/v4/codes/campaign-recipient-status.yaml) | 32 states |
+| Table                                                                | Contents      |
+| -------------------------------------------------------------------- | ------------- |
+| [V4 HTTP responses](specs/v4/codes/http-status.yaml)                 | 26 operations |
+| [V4 errors](specs/v4/codes/error-codes.yaml)                         | 24 codes      |
+| [V4 delivery](specs/v4/codes/status-codes.yaml)                      | 22 states     |
+| [V4 templates](specs/v4/codes/template-status.yaml)                  | 4 states      |
+| [Campaign progress](specs/v4/codes/campaign-status.yaml)             | 6 states      |
+| [Campaign filters](specs/v4/codes/campaign-filter-status.yaml)       | 3 values      |
+| [Campaign recipients](specs/v4/codes/campaign-recipient-status.yaml) | 32 states     |
 
 The V4 `retry`, `disposition` and `sendable` fields are `null` where no
 V4-specific policy is confirmed. These values do not inherit V3 policies.
@@ -203,7 +229,7 @@ python3 scripts/validate.py
 Run the independent OpenAPI check with Redocly:
 
 ```bash
-docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/v3/openapi.yaml specs/v4/openapi.yaml
+docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
 ```
 
 Podman can replace Docker. With the image already downloaded,
@@ -216,11 +242,11 @@ without independent confirmation.
 
 ## Consumers
 
-| Consumer | Input |
-| --- | --- |
-| [Our documentation site](https://docs.payam-resan.com) | Reference pages and code tables |
-| [Our language example repositories](https://github.com/Mojeshahr) | Method and field contracts |
-| MCP server and client generators | Operations, schemas and codes |
+| Consumer                                                          | Input                           |
+| ----------------------------------------------------------------- | ------------------------------- |
+| [Our documentation site](https://docs.payam-resan.com)            | Reference pages and code tables |
+| [Our language example repositories](https://github.com/Mojeshahr) | Method and field contracts      |
+| MCP server and client generators                                  | Operations, schemas and codes   |
 
 ## Maintenance
 

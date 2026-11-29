@@ -1,0 +1,194 @@
+# مرجع وب‌سرویس ارسال از طریق نشانی، نسخه ۱ پنل پیامکی پیام رسان.
+openapi: 3.1.0
+info:
+  title: وب‌سرویس ارسال از طریق نشانی پنل پیامکی پیام رسان
+  version: '1'
+  description: |
+    رابط URL V1 [پنل پیامکی پیام رسان](https://payam-resan.com).
+    برای پیاده‌سازی تازه، نسخه ۴ پیشنهاد می‌شود.
+
+    درخواست ارسال با روش `GET` به `/APISend.aspx` فرستاده می‌شود.
+    نام کاربری، رمز عبور، فرستنده، گیرنده و متن پیام در query قرار می‌گیرند.
+    نام پارامتر رمز عبور `Password` است؛ بزرگی و کوچکی حروف را حفظ کنید.
+    مقدار هر پارامتر را هنگام ساخت نشانی URL-encode کنید.
+
+    پاسخ پنل یک مقدار متنی است: `1` یعنی درخواست به پنل رسیده و `0` یعنی
+    درخواست به پنل نرسیده است. این مقدار وضعیت تحویل پیامک نیست.
+    موفقیت HTTP و نتیجه پنل را جداگانه بررسی کنید.
+
+    اطلاعات ورود و متن پیام بخشی از نشانی هستند؛ نشانی کامل درخواست را
+    در گزارش‌ها ذخیره یا منتشر نکنید. اجرای این متد پیامک واقعی ارسال می‌کند.
+  contact:
+    name: پشتیبانی پنل پیامکی پیام رسان
+    url: https://payam-resan.com
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://www.payam-resan.com
+    description: سرور عملیاتی
+x-source-verification:
+  method: implementation-review
+  date: '2026-11-29'
+  environment: source-code
+  runtime_confirmed: false
+  team: تیم توسعه پیام رسان
+tags:
+  - name: ارسال
+    description: ارسال پیامک با پارامترهای نشانی.
+paths:
+  /APISend.aspx:
+    get:
+      operationId: UrlV1Send
+      tags: [ارسال]
+      summary: ارسال پیامک از طریق نشانی
+      description: |
+        پنج پارامتر `Username`، `Password`، `From`، `To` و `Text` را
+        در query درخواست بفرستید. شماره‌ها رشته هستند؛ آن‌ها را به عدد تبدیل نکنید.
+
+        پس از دریافت پاسخ HTTP موفق، فاصله‌های ابتدا و انتهای بدنه را حذف و
+        مقدار را با رشته‌های `1` و `0` مقایسه کنید. مقدار `1` فقط رسیدن درخواست
+        به پنل را نشان می‌دهد؛ این پاسخ شناسه پیام یا گزارش تحویل نیست.
+      parameters:
+        - name: Username
+          in: query
+          required: true
+          description: نام کاربری حساب.
+          schema:
+            type: string
+            minLength: 1
+          example: YOUR_USERNAME
+        - name: Password
+          in: query
+          required: true
+          description: رمز عبور حساب.
+          schema:
+            type: string
+            format: password
+            minLength: 1
+          example: YOUR_PASSWORD
+        - name: From
+          in: query
+          required: true
+          description: شماره خط فرستنده.
+          schema:
+            type: string
+            minLength: 1
+          example: YOUR_SENDER
+        - name: To
+          in: query
+          required: true
+          description: مقدار گیرنده پیامک.
+          schema:
+            type: string
+            minLength: 1
+          example: YOUR_RECIPIENT
+        - name: Text
+          in: query
+          required: true
+          description: متن پیامک؛ مقدار را در query با URL-encoding بفرستید.
+          schema:
+            type: string
+            minLength: 1
+          example: پیام نمونه
+      responses:
+        '2XX':
+          description: پاسخ HTTP موفق؛ نتیجه رسیدن درخواست به پنل را از بدنه متنی بخوانید.
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PanelResult'
+              examples:
+                reached-panel:
+                  summary: درخواست به پنل رسیده است
+                  value: '1'
+                did-not-reach-panel:
+                  summary: درخواست به پنل نرسیده است
+                  value: '0'
+        default:
+          description: پاسخ HTTP ناموفق؛ قالب بدنه ممکن است با نتیجه متنی پنل تفاوت داشته باشد.
+      x-codeSamples:
+        - lang: Shell
+          label: cURL
+          source: |
+            : "${PAYAM_RESAN_USERNAME:?Set PAYAM_RESAN_USERNAME}"
+            : "${PAYAM_RESAN_PASSWORD:?Set PAYAM_RESAN_PASSWORD}"
+            : "${PAYAM_RESAN_SENDER:?Set PAYAM_RESAN_SENDER}"
+            : "${PAYAM_RESAN_RECIPIENT:?Set PAYAM_RESAN_RECIPIENT}"
+            : "${PAYAM_RESAN_MESSAGE:?Set PAYAM_RESAN_MESSAGE}"
+
+            curl --get --silent --show-error --include \
+              --connect-timeout 5 --max-time 20 \
+              --header 'Accept: text/plain' \
+              --data-urlencode "Username=${PAYAM_RESAN_USERNAME}" \
+              --data-urlencode "Password=${PAYAM_RESAN_PASSWORD}" \
+              --data-urlencode "From=${PAYAM_RESAN_SENDER}" \
+              --data-urlencode "To=${PAYAM_RESAN_RECIPIENT}" \
+              --data-urlencode "Text=${PAYAM_RESAN_MESSAGE}" \
+              'https://www.payam-resan.com/APISend.aspx'
+        - lang: PHP
+          label: PHP cURL
+          source: |
+            <?php
+            declare(strict_types=1);
+
+            $environment = [
+                'Username' => 'PAYAM_RESAN_USERNAME',
+                'Password' => 'PAYAM_RESAN_PASSWORD',
+                'From' => 'PAYAM_RESAN_SENDER',
+                'To' => 'PAYAM_RESAN_RECIPIENT',
+                'Text' => 'PAYAM_RESAN_MESSAGE',
+            ];
+            $parameters = [];
+            foreach ($environment as $wireName => $environmentName) {
+                $value = getenv($environmentName);
+                if ($value === false || trim($value) === '') {
+                    throw new RuntimeException("Missing setting: {$environmentName}");
+                }
+                $parameters[$wireName] = $value;
+            }
+
+            $url = 'https://www.payam-resan.com/APISend.aspx?'
+                . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
+            $curl = curl_init($url);
+            if ($curl === false) {
+                throw new RuntimeException('Unable to initialize cURL.');
+            }
+            $configured = curl_setopt_array($curl, [
+                CURLOPT_HTTPGET => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 20,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_HTTPHEADER => ['Accept: text/plain'],
+            ]);
+            if (!$configured) {
+                throw new RuntimeException('Unable to configure cURL.');
+            }
+            $body = curl_exec($curl);
+            if ($body === false) {
+                throw new RuntimeException('Transport error: cURL ' . curl_errno($curl));
+            }
+            $httpStatus = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+            if ($httpStatus < 200 || $httpStatus >= 300) {
+                throw new RuntimeException("HTTP error: {$httpStatus}");
+            }
+
+            $panelResult = trim($body);
+            if ($panelResult === '1') {
+                echo "درخواست به پنل رسیده است؛ تحویل پیامک تأیید نشده است.\n";
+            } elseif ($panelResult === '0') {
+                throw new RuntimeException('درخواست به پنل نرسیده است.');
+            } else {
+                throw new RuntimeException('Unexpected panel response.');
+            }
+components:
+  schemas:
+    PanelResult:
+      type: string
+      enum: ['0', '1']
+      description: |
+        مقدار متنی نتیجه پنل، پس از حذف فاصله‌های ابتدا و انتها.
+        مقدار `1` یعنی درخواست به پنل رسیده و `0` یعنی درخواست به پنل نرسیده است.
+        این مقدار وضعیت تحویل پیامک یا شناسه پیام نیست.
