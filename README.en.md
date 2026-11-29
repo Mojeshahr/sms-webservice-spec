@@ -53,8 +53,14 @@ V3 combines the development team's approved reference with additive Swagger
 information. Descriptions, errors, retry and polling policies are preserved
 in [the V3 reference](specs/v3/openapi.yaml).
 An omission in Swagger is not a reason to remove approved information.
-V4 uses the same documentation structure with independently verified V4 details.
-V3 behavior is not copied into V4 without confirmation.
+V4 uses its own Swagger and confirmed team details. V3 behavior is not copied
+into V4 without confirmation.
+
+Our published sources are [V3 Swagger](https://www.payam-resan.com/api/V3/swagger.json)
+and [V4 Swagger](https://www.payam-resan.com/uapi/v4/swagger.json).
+Source verification and runtime confirmation are recorded separately.
+In code tables, `confirmed: false` means there is no independent runtime
+confirmation; code values and labels still follow the recorded source.
 
 Our confirmed sandbox bases are:
 
@@ -67,8 +73,12 @@ Our published contract excludes V4 `SendMultiple` from sandbox.
 
 V4 covers single and bulk SMS, template sending, SMS and voice OTP, delivery
 and account queries, inbox, phonebook management and campaigns. Most operations
-use POST; two template-send operations also offer GET. The API key travels
-in JSON or query parameters. The optional `source-app` header attributes calls.
+use POST; two template-send operations also offer GET. The required key is
+`apiKey` in POST JSON and `ApiKey` in GET query parameters. The optional
+`source-app` header identifies the calling application and does not replace the key.
+
+All 26 operations document HTTP `200`, `429` and `default` responses.
+Check `success` in the V4 envelope; HTTP errors may use another response format.
 
 `POST /uapi/v4/GetToken` accepts `{"apiKey":"YOUR_API_KEY"}` and lists
 templates and their approval states. It does not issue login tokens.
@@ -77,10 +87,14 @@ The key must be a non-null string. Its response fields are `success`,
 `textTemplate` and `status`, with no voice-template property. There are four
 template states, including `RejectedPermanently` (4).
 
+Single-template GET parameters use `P1` through `P10`, or `P` for the
+semicolon-separated variant. POST JSON uses `p1` through `p10`, or `p`.
+Message IDs and trace IDs declared as strings remain strings. V4 amounts are in rials.
+
 V4 timestamps are timezone-free Tehran local time, based on `UTC+03:30`.
 Fields with `format: date-time-local` use `YYYY-MM-DDTHH:mm:ss` with an
 optional fractional second and no timezone suffix. Campaign examples retain
-this wire format.
+this wire format. Inbox `time` uses `yyyy-MM-dd HH:mm:ss`.
 
 V4 independently publishes 24 API errors, 22 delivery states and four
 template states, including permanent rejection as state `4`. API error `20`
@@ -99,7 +113,7 @@ Three V3 behaviours of the service that shape every integration:
 
 | Behaviour | What it means for you |
 |---|---|
-| Every response is `200` | success is read from the `Success` field, never from the HTTP status |
+| All 13 V3 operations document `200`, `429` and `default` responses | inspect `Success` when the normal envelope is present; HTTP errors may use another response format |
 | `ErrorCode` means something only on failure | until `Success` is `false`, reading it is meaningless |
 | The key travels inside the request | a query parameter on `GET`, a body field on `POST`, never a header |
 
@@ -121,7 +135,8 @@ So the V3 numbers stay in the spec, the text lives in `specs/v3/codes/`, and
 
 | Table | What it holds |
 |---|---|
-| [`error-codes.yaml`](specs/v3/codes/error-codes.yaml) | 20 error codes, each with a cause, a remedy and a `retry` class |
+| [HTTP responses](specs/v3/codes/http-status.yaml) | responses, schemas and examples for all 13 operations |
+| [`error-codes.yaml`](specs/v3/codes/error-codes.yaml) | 20 current error codes and one retained non-current row, with causes, remedies and `retry` classes |
 | [`status-codes.yaml`](specs/v3/codes/status-codes.yaml) | 22 message states, `0` to `21`, each with a `disposition` |
 | [`template-status.yaml`](specs/v3/codes/template-status.yaml) | 3 template approval states |
 
@@ -129,19 +144,35 @@ The `retry` class says whether repeating a request can help, and `disposition`
 says when a status polling loop should stop. Both exist so that a program can
 decide without guessing.
 
-## Two things your code has to handle
+Rows marked `exists: false` preserve the approved team reference and are
+excluded from the current V3 error enum.
+
+## V3 integration details
 
 | Detail | What to do |
 |---|---|
+| V3 `GetInbox` retrieval | returned messages are permanently removed from the inbox; store them immediately because they can only be retrieved once |
 | The sender field in V3 `GetInbox` | it is named `Form`, not `From`. It is documented exactly that way so your code matches the real response |
-| V3 template status | the panel shows four states and separates two kinds of rejection, but the API returns `3` for both |
+| V3 template status | the API publishes states `1`–`3`, and only `2` is sendable; the panel separates two rejection states, but the API returns `3` for both |
 
-## Added V3 operations
+## V3 request and schema details
+
+V3 requires `ApiKey` in GET query parameters or POST JSON. The `SendTokenSingle`
+parameters are `p1` through `p10` in both variants.
 
 `SendTokenSingleConcatParam` has GET and POST operations.
 Template values travel in one `p` string, separated by `;`.
-POST takes the key and values in the JSON body. These additions are extracted
-from V3 Swagger; existing V3 methods remain unchanged.
+POST takes the key and values in the JSON body. `TemplateKey` is required in
+both variants; POST defines it as a non-null string, while GET declares it
+nullable. These declarations come from V3 Swagger.
+
+All 13 operations document the optional `source-app` header (at most 100
+characters), HTTP 429 and a default response. The header identifies the calling
+application and does not replace `ApiKey`. Clients must not assume every
+failure has the normal JSON envelope. The recipient arrays in `SendBulk`,
+`SendMultiple` and `SendTokenMulti` require 1–99 items. Response schemas represent nullable
+fields explicitly; inbox message IDs use `int64` and account credit uses the
+`decimal` format.
 
 ## V4 code-table coverage
 
@@ -154,6 +185,10 @@ from V3 Swagger; existing V3 methods remain unchanged.
 | [Campaign progress](specs/v4/codes/campaign-status.yaml) | 6 states |
 | [Campaign filters](specs/v4/codes/campaign-filter-status.yaml) | 3 values |
 | [Campaign recipients](specs/v4/codes/campaign-recipient-status.yaml) | 32 states |
+
+The V4 `retry`, `disposition` and `sendable` fields are `null` where no
+V4-specific policy is confirmed. These values do not inherit V3 policies.
+The HTTP inventory preserves each operation's response schemas and examples.
 
 ## Validation
 
@@ -172,6 +207,10 @@ docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/v3/openapi.yaml 
 Podman can replace Docker. With the image already downloaded,
 `--pull=never --network=none` permits an offline run.
 [Our Redocly configuration](redocly.yaml) records validation rules and exceptions.
+
+The validator reports verification warnings separately from errors.
+Its `--strict` option also fails on warnings; `--gaps` lists the code rows
+without independent confirmation.
 
 ## Consumers
 
