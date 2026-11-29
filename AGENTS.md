@@ -6,6 +6,8 @@ for our documentation site, language examples, client generators and MCP server.
 
 ## Source and scope
 
+For new implementations, recommend the latest API version, currently V4.
+
 Use our development team's approved documentation and each version's Swagger
 together. Swagger is incomplete and must not replace verified team knowledge.
 Use each version's Swagger independently for additions:
