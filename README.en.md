@@ -10,7 +10,7 @@ The machine readable description of the <a href="https://payam-resan.com"><b>Pay
 the single source that the documentation, the language examples and the MCP server derive from
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-0a7cbd)](specs/v3/openapi.yaml)
-[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20SOAP%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
+[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20SOAP%20V1%20%2B%20SOAP%20V2%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
 [![Lint](https://img.shields.io/badge/redocly-clean-2ea44f)](redocly.yaml)
 [![License](https://img.shields.io/badge/license-MIT-6e7781)](LICENSE)
 
@@ -31,6 +31,7 @@ and engineering teams are responsible for keeping them consistent with the servi
 - [Contract evidence](#contract-evidence)
 - [URL V1 contract](#url-v1)
 - [SOAP V1 contract](#soap-v1)
+- [SOAP V2 contract](#soap-v2)
 - [V3 contract](#v3)
   - [What you need to know about V3 responses](#v3-responses)
   - [Why the V3 code tables live outside the spec](#v3-code-tables)
@@ -57,6 +58,10 @@ specs/
 │   ├── service.wsdl
 │   ├── openapi.yaml
 │   └── codes/
+├── soap-v2/
+│   ├── service.wsdl
+│   ├── openapi.yaml
+│   └── codes/
 ├── v3/
 │   ├── openapi.yaml
 │   └── codes/
@@ -70,6 +75,8 @@ scripts/
 [URL V1](specs/url-v1/openapi.yaml) contains one sending operation;
 [SOAP V1](specs/soap-v1/openapi.yaml) contains five SOAP operations at one HTTP endpoint;
 its native XML contract is maintained in [the version's WSDL](specs/soap-v1/service.wsdl).
+[SOAP V2](specs/soap-v2/openapi.yaml) contains seven SOAP operations at one HTTP endpoint;
+its native XML contract is maintained in [the version's WSDL](specs/soap-v2/service.wsdl).
 [V3](specs/v3/openapi.yaml) contains 13 operations across 11 paths;
 [V4](specs/v4/openapi.yaml) contains 26 operations across 24 paths.
 For new implementations, use V4.
@@ -86,7 +93,7 @@ Changes must preserve each version's verified technical information.
 Our development team maintains the URL V1 reference. Implementation review
 and runtime confirmation are recorded separately.
 
-SOAP V1 combines the published WSDL with our development team's manual,
+SOAP V1 and SOAP V2 combine their published WSDLs with our development team's manual,
 revision 2.08. Names, element order, optional fields and nil handling follow
 the WSDL. Manual code descriptions and runtime observations retain separate
 sources and verification scopes.
@@ -171,6 +178,59 @@ The OpenAPI reference includes PHP samples for all five methods, XML for both
 protocols, and a cURL credit query. PHP samples use `SOAP_SINGLE_ELEMENT_ARRAYS`
 to preserve a single inbox row. Executing the sending sample sends SMS;
 executing the inbox sample changes message retrieval state.
+
+<a id="soap-v2"></a>
+
+## SOAP V2 contract
+
+The [SOAP V2 reference](specs/soap-v2/openapi.yaml) describes seven operations
+at `https://www.payam-resan.com/ws/v2/ws.asmx`. Its
+[native WSDL](specs/soap-v2/service.wsdl), also
+[published by the service](https://www.payam-resan.com/ws/v2/ws.asmx?WSDL),
+defines SOAP 1.1 and SOAP 1.2. The shared methods have the same XML declarations
+as SOAP V1; each version retains its own contract and verification metadata.
+SOAP V2 adds `SendMessageMultiple` and `Throw_error` at the same POST endpoint.
+The service version is V2; the protocol versions remain SOAP 1.1 and SOAP 1.2.
+
+| Operation | Input and result |
+| --- | --- |
+| `SendMessage` | One text for up to 99 recipients; `Type` and `AllowedDelay` are scalar integers |
+| `SendMessageMultiple` | Recipient, text, sender and delay arrays; no `Type` parameter; positive results are message IDs and negative results are error codes |
+| `GetMessagesStatus` | A `long` ID array with corresponding results; zero is also a delivery status |
+| `GetCredit` | A separate `double` result named `GetCreditResult` |
+| `GeCredit` | A separate `double` result named `GeCreditResult` |
+| `GetAllMessages` | Rows plus the separate input/output `int32` parameter `ErrNum` |
+| `Throw_error` | An empty request element and a required boolean `Throw_errorResult`, as declared in WSDL |
+
+The confirmed sending limit is 99 recipients for both sending methods.
+Our manual allows each `MessageBodie`, `SenderNumber` and `AllowedDelay` array
+in `SendMessageMultiple` to contain one shared value or one value per recipient.
+Text, recipient and sender items use `string` elements; delay items use `int`.
+Allowed delay is 0–24 hours, with zero meaning unlimited before a message leaves
+the service. Preserve the exact field names, namespaces and XML element order.
+
+Our manual specifies at most 99 IDs and two calls per second for status queries.
+Inbox retrieval covers the last week, marks messages as retrieved and requires
+at least five seconds between calls. The requested count is 1–99; an empty
+`destNumber` selects all lines. Each row contains ID, recipient, sender, text and
+reception date, in that order. Keep `ErrNum` separate from an error in cell `[0][0]`.
+
+With invalid credentials, both credit methods returned `-1` with HTTP 200.
+Status-query observations retain their own triggers and dates, separately from
+the manual's code descriptions. These observations do not establish that every
+shared method behaves identically across SOAP V1 and SOAP V2.
+
+The [errors](specs/soap-v2/codes/error-codes.yaml),
+[delivery states](specs/soap-v2/codes/status-codes.yaml),
+[message types](specs/soap-v2/codes/message-types.yaml) and
+[HTTP inventory](specs/soap-v2/codes/http-status.yaml) are maintained for SOAP V2.
+Internal errors from `-40` through `-30` share one range entry.
+The OpenAPI reference includes PHP samples for all seven methods, XML for both
+protocols and a cURL credit query. PHP samples target 64-bit PHP 8.1 or later,
+with the SOAP extension; the multiple-send sample reads its arrays from JSON
+environment settings. Sending samples send real SMS, and inbox retrieval
+changes message retrieval state. `Throw_error` is documented by its WSDL shape;
+its boolean declaration does not establish runtime behavior.
 
 <a id="v3"></a>
 
@@ -324,14 +384,14 @@ python3 scripts/validate.py
 Run the independent OpenAPI check with Redocly:
 
 ```bash
-docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/soap-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
+docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/soap-v1/openapi.yaml specs/soap-v2/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
 ```
 
 Podman can replace Docker. With the image already downloaded,
 `--pull=never --network=none` permits an offline run.
 [Our Redocly configuration](redocly.yaml) records validation rules and exceptions.
 
-SOAP V1 checks also reconcile code tables, operations, actions, element order,
+SOAP V1 and SOAP V2 checks also reconcile code tables, operations, actions, element order,
 required fields, nil handling and the native WSDL hash.
 
 The validator reports verification warnings separately from errors.

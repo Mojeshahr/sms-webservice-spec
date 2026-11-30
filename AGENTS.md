@@ -25,9 +25,16 @@ maintained under `specs/soap-v1/`. Preserve its native `service.wsdl` alongside
 the OpenAPI transport description. Do not invent separate HTTP paths for SOAP
 methods. Preserve `PassWord`, `MessageBodie`, XML namespaces, element order,
 minOccurs and nillable independently. Keep `GeCredit` and `GetCredit` distinct.
+SOAP V2 has seven SOAP operations at `/ws/v2/ws.asmx`, maintained under
+`specs/soap-v2/` with its own native `service.wsdl`. It adds `SendMessageMultiple`
+and `Throw_error`. Multiple sending uses arrays for `MessageBodie`,
+`RecipientNumbers`, `SenderNumber` and `AllowedDelay`, with no `Type` field.
+Keep the confirmed maximum of 99 recipients. The manual permits one shared
+text, sender or delay value, or one per recipient. `Throw_error` has an empty
+request and a required boolean result in WSDL; do not infer runtime behavior.
 V3 publishes 13 operations across 11 paths; V4 publishes 26 across 24.
 Specifications and code tables are maintained directly under `specs/url-v1/`,
-`specs/soap-v1/`, `specs/v3/` and `specs/v4/`. Update these files in place. Do not add source-copy
+`specs/soap-v1/`, `specs/soap-v2/`, `specs/v3/` and `specs/v4/`. Update these files in place. Do not add source-copy
 directories, approval manifests, generators or test directories.
 Preserve V3 descriptions, constraints, examples, code rows, retry rules,
 polling policies, template/panel mappings and confirmed metadata.
@@ -111,6 +118,8 @@ Include `specs/url-v1/openapi.yaml` in the Redocly invocation when checking URL 
 Include `specs/soap-v1/openapi.yaml` when checking SOAP V1. The validator also
 checks its native WSDL and operation metadata. Manual descriptions and runtime
 observations have separate provenance; client fixtures are not service verification.
+Include `specs/soap-v2/openapi.yaml` when checking SOAP V2, with the same
+independent checks against its own WSDL and operation metadata.
 
 Podman may replace Docker. The validator checks code-table consistency,
 references, operation metadata and Persian README formatting. Preserve the

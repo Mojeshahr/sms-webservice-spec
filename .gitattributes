@@ -4,6 +4,7 @@
 
 # Preserve the published WSDL bytes for source checksum verification.
 specs/soap-v1/service.wsdl -text -eol whitespace=cr-at-eol
+specs/soap-v2/service.wsdl -text -eol whitespace=cr-at-eol
 
 # دارایی‌های دودویی: نه یکسان‌سازی خط، نه دیف متنی.
 *.png   binary

@@ -1,0 +1,81 @@
+version: soap-v2
+sources:
+  specification: ../openapi.yaml
+  verification: team-manual
+  reviewed: "2026-11-30"
+  team: تیم توسعه پیام رسان
+  manual:
+    title: راهنمای استفاده از وب سرویس ارسال پیامک
+    revision: "2.08"
+    printed_date: 97/08/23
+    page: 5
+guidance:
+  - مقدار صفر نیز وضعیت است؛ مقدارهای منفی خطای API هستند.
+  - طبق راهنما، درخواست وضعیت حداکثر ۹۹ شناسه دارد و بیش از دو بار در ثانیه اجرا نمی‌شود.
+codes:
+  - code: 0
+    fa: دريافت شده توسط پیام رسان (در صف ارسال)
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 1
+    fa: ارسال شده – هنوز وضعیتي از مخابرات اعلام نشده است
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 2
+    fa: در صف ارسال مخابرات
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 3
+    fa: رسیده به مخابرات
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 4
+    fa: رسیده به گوشي
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 5
+    fa: نرسیده به گوشي
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 6
+    fa: نرسیده به مخابرات
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: true
+  - code: 7
+    fa: نرسیده به مخابرات – گیرنده دريافت پیامک تبلیغاتي را غیر فعال کرده است
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: true
+  - code: 8
+    fa: پیامک يافت نشد
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null
+  - code: 9
+    fa: منقضي شده
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: true
+  - code: 10
+    fa: نا مشخص
+    exists: true
+    confirmed: false
+    disposition: null
+    credit_refunded: null

@@ -1,0 +1,1836 @@
+openapi: 3.1.0
+info:
+  title: وب‌سرویس SOAP نسخه ۲ پنل پیامکی پیام رسان
+  version: '2'
+  description: |-
+    مرجع SOAP V2 [پنل پیامکی پیام رسان](https://payam-resan.com).
+    برای پیاده‌سازی تازه، نسخه ۴ پیشنهاد می‌شود.
+    قرارداد XML و ترتیب عناصر در service.wsdl نگهداری می‌شود.
+    اسکیمای هر عملیات اختیاری‌بودن و nillable را مطابق WSDL ثبت می‌کند؛
+    اختیاری‌بودن یک عنصر در XSD به معنی موفقیت درخواست بدون اطلاعات حساب نیست.
+    نوع پیام و وضعیت‌های تحویل و شرح کدهای منفی از راهنمای وب‌سرویس نسخه ۲٫۰۸ ثبت شده‌اند.
+    GeCredit و GetCredit دو عملیات مستقل با نام‌های خروجی متفاوت هستند.
+    پاسخ SOAP 1.1 از نوع text/xml و پاسخ SOAP 1.2 از نوع application/soap+xml است.
+    عملیات SendMessageMultiple آرایه متن، فرستنده و تأخیر دارد و فاقد Type است.
+    عملیات Throw_error با ورودی خالی و خروجی boolean مطابق WSDL ثبت شده است.
+  contact:
+    name: پشتیبانی پنل پیامکی پیام رسان
+    url: https://payam-resan.com
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+- url: https://www.payam-resan.com
+  description: سرور عملیاتی
+externalDocs:
+  description: قرارداد WSDL منتشرشده SOAP V2
+  url: https://www.payam-resan.com/ws/v2/ws.asmx?WSDL
+x-soap:
+  wsdl: ./service.wsdl
+  namespace: http://www.sms-webservice.ir
+  bindings:
+  - version: '1.1'
+    content_type: text/xml; charset=utf-8
+    soap_action_header_required: true
+  - version: '1.2'
+    content_type: application/soap+xml; charset=utf-8
+x-source-verification:
+  wsdl:
+    url: https://www.payam-resan.com/ws/v2/ws.asmx?WSDL
+    captured: '2026-11-30'
+    sha256: 3a5d6c95555fa15bf84c998babd6d805c87bdc29f0e9d5d9705d9913cfc72862
+  manual:
+    title: راهنمای استفاده از وب سرویس ارسال پیامک
+    revision: '2.08'
+    printed_date: 97/08/23
+    reviewed: '2026-11-30'
+  team: تیم توسعه پیام رسان
+  runtime:
+    date: '2026-11-29'
+    environment: production
+    method: read-only-invalid-credentials
+    operations:
+    - GeCredit
+    - GetCredit
+    - GetMessagesStatus
+  implementation_review:
+    reviewed: '2026-11-30'
+    method: development-team-reference
+    runtime_confirmation: false
+tags:
+- name: وب‌سرویس SOAP
+  description: هفت عملیات SOAP نسخه ۲ در یک مسیر HTTP.
+paths:
+  /ws/v2/ws.asmx:
+    post:
+      operationId: SoapV2Dispatch
+      tags:
+      - وب‌سرویس SOAP
+      summary: فراخوانی عملیات SOAP نسخه ۲
+      description: |-
+        هر هفت عملیات از یک مسیر HTTP استفاده می‌کنند. در SOAP 1.1 نام عملیات در
+        هدر SOAPAction و در عنصر داخل Body قرار می‌گیرد. در SOAP 1.2 مقدار action
+        در Content-Type با نوع application/soap+xml فرستاده می‌شود.
+        اطلاعات ورود در عناصر Username و PassWord بدنه XML هستند.
+        نام‌های MessageBodie، RecipientNumbers، messagesId و ErrNum را عیناً حفظ کنید.
+        HTTP 200 به‌تنهایی نشانه موفقیت نیست؛ مقدار منفی نتیجه نیز می‌تواند خطای API باشد.
+        عملیات SendMessage و SendMessageMultiple پیامک واقعی می‌فرستد و GetAllMessages وضعیت دریافت پیام‌ها را تغییر می‌دهد.
+        عملیات Throw_error ورودی ندارد؛ شش عملیات دیگر اطلاعات ورود را در بدنه XML می‌گیرند.
+      parameters:
+      - name: SOAPAction
+        in: header
+        required: false
+        description: در SOAP 1.1 مقدار action عملیات را داخل کوتیشن بفرستید. در SOAP 1.2 مقدار action
+          در Content-Type قرار می‌گیرد.
+        schema:
+          type: string
+          enum:
+          - '"http://www.sms-webservice.ir/SendMessage"'
+          - '"http://www.sms-webservice.ir/SendMessageMultiple"'
+          - '"http://www.sms-webservice.ir/GetMessagesStatus"'
+          - '"http://www.sms-webservice.ir/GetCredit"'
+          - '"http://www.sms-webservice.ir/GeCredit"'
+          - '"http://www.sms-webservice.ir/GetAllMessages"'
+          - '"http://www.sms-webservice.ir/Throw_error"'
+      requestBody:
+        required: true
+        content:
+          text/xml:
+            schema:
+              $ref: '#/components/schemas/Soap11RequestEnvelope'
+            examples:
+              SendMessage:
+                summary: ارسال یک متن به گیرندگان
+                value:
+                  Body:
+                    SendMessage:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      MessageBodie: پیام نمونه
+                      RecipientNumbers:
+                        string:
+                        - '09120000001'
+                      SenderNumber: '3000000000'
+                      Type: 1
+                      AllowedDelay: 0
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><SendMessage
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie>پیام
+                  نمونه</MessageBodie><RecipientNumbers><string>09120000001</string></RecipientNumbers><SenderNumber>3000000000</SenderNumber><Type>1</Type><AllowedDelay>0</AllowedDelay></SendMessage></soap:Body></soap:Envelope>
+              SendMessageMultiple:
+                summary: ارسال متن‌های متفاوت به گیرندگان
+                value:
+                  Body:
+                    SendMessageMultiple:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      MessageBodie:
+                        string:
+                        - پیام نخست
+                        - پیام دوم
+                      RecipientNumbers:
+                        string:
+                        - '09120000001'
+                        - '09120000002'
+                      SenderNumber:
+                        string:
+                        - '3000000000'
+                      AllowedDelay:
+                        int:
+                        - 0
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><SendMessageMultiple
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie><string>پیام
+                  نخست</string><string>پیام دوم</string></MessageBodie><RecipientNumbers><string>09120000001</string><string>09120000002</string></RecipientNumbers><SenderNumber><string>3000000000</string></SenderNumber><AllowedDelay><int>0</int></AllowedDelay></SendMessageMultiple></soap:Body></soap:Envelope>
+              GetMessagesStatus:
+                summary: دریافت وضعیت پیام‌ها
+                value:
+                  Body:
+                    GetMessagesStatus:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      messagesId:
+                        long:
+                        - 123456789012345
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetMessagesStatus
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><messagesId><long>123456789012345</long></messagesId></GetMessagesStatus></soap:Body></soap:Envelope>
+              GetCredit:
+                summary: دریافت اعتبار با GetCredit
+                value:
+                  Body:
+                    GetCredit:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetCredit
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GetCredit></soap:Body></soap:Envelope>
+              GeCredit:
+                summary: دریافت اعتبار با GeCredit
+                value:
+                  Body:
+                    GeCredit:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GeCredit
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GeCredit></soap:Body></soap:Envelope>
+              GetAllMessages:
+                summary: دریافت پیامک‌های ورودی
+                value:
+                  Body:
+                    GetAllMessages:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      numberOfMessages: 1
+                      destNumber: ''
+                      ErrNum: 0
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetAllMessages
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><numberOfMessages>1</numberOfMessages><destNumber></destNumber><ErrNum>0</ErrNum></GetAllMessages></soap:Body></soap:Envelope>
+              Throw_error:
+                summary: عملیات Throw_error مطابق WSDL
+                value:
+                  Body:
+                    Throw_error: {}
+                x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><Throw_error
+                  xmlns="http://www.sms-webservice.ir"></Throw_error></soap:Body></soap:Envelope>
+          application/soap+xml:
+            schema:
+              $ref: '#/components/schemas/Soap12RequestEnvelope'
+            examples:
+              SendMessage:
+                summary: ارسال یک متن به گیرندگان
+                value:
+                  Body:
+                    SendMessage:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      MessageBodie: پیام نمونه
+                      RecipientNumbers:
+                        string:
+                        - '09120000001'
+                      SenderNumber: '3000000000'
+                      Type: 1
+                      AllowedDelay: 0
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><SendMessage
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie>پیام
+                  نمونه</MessageBodie><RecipientNumbers><string>09120000001</string></RecipientNumbers><SenderNumber>3000000000</SenderNumber><Type>1</Type><AllowedDelay>0</AllowedDelay></SendMessage></soap:Body></soap:Envelope>
+              SendMessageMultiple:
+                summary: ارسال متن‌های متفاوت به گیرندگان
+                value:
+                  Body:
+                    SendMessageMultiple:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      MessageBodie:
+                        string:
+                        - پیام نخست
+                        - پیام دوم
+                      RecipientNumbers:
+                        string:
+                        - '09120000001'
+                        - '09120000002'
+                      SenderNumber:
+                        string:
+                        - '3000000000'
+                      AllowedDelay:
+                        int:
+                        - 0
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><SendMessageMultiple
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie><string>پیام
+                  نخست</string><string>پیام دوم</string></MessageBodie><RecipientNumbers><string>09120000001</string><string>09120000002</string></RecipientNumbers><SenderNumber><string>3000000000</string></SenderNumber><AllowedDelay><int>0</int></AllowedDelay></SendMessageMultiple></soap:Body></soap:Envelope>
+              GetMessagesStatus:
+                summary: دریافت وضعیت پیام‌ها
+                value:
+                  Body:
+                    GetMessagesStatus:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      messagesId:
+                        long:
+                        - 123456789012345
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetMessagesStatus
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><messagesId><long>123456789012345</long></messagesId></GetMessagesStatus></soap:Body></soap:Envelope>
+              GetCredit:
+                summary: دریافت اعتبار با GetCredit
+                value:
+                  Body:
+                    GetCredit:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetCredit
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GetCredit></soap:Body></soap:Envelope>
+              GeCredit:
+                summary: دریافت اعتبار با GeCredit
+                value:
+                  Body:
+                    GeCredit:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GeCredit
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GeCredit></soap:Body></soap:Envelope>
+              GetAllMessages:
+                summary: دریافت پیامک‌های ورودی
+                value:
+                  Body:
+                    GetAllMessages:
+                      Username: YOUR_USERNAME
+                      PassWord: YOUR_PASSWORD
+                      numberOfMessages: 1
+                      destNumber: ''
+                      ErrNum: 0
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetAllMessages
+                  xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><numberOfMessages>1</numberOfMessages><destNumber></destNumber><ErrNum>0</ErrNum></GetAllMessages></soap:Body></soap:Envelope>
+              Throw_error:
+                summary: عملیات Throw_error مطابق WSDL
+                value:
+                  Body:
+                    Throw_error: {}
+                x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><Throw_error
+                  xmlns="http://www.sms-webservice.ir"></Throw_error></soap:Body></soap:Envelope>
+      responses:
+        '200':
+          description: پاکت XML پاسخ؛ نتیجه هر عملیات را مستقل از وضعیت HTTP بررسی کنید.
+          content:
+            text/xml:
+              schema:
+                $ref: '#/components/schemas/Soap11ResponseEnvelope'
+              examples:
+                GetCredit-invalid-credentials:
+                  summary: اطلاعات ورود نامعتبر در GetCredit
+                  value:
+                    Body:
+                      GetCreditResponse:
+                        GetCreditResult: -1
+                  x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetCreditResponse
+                    xmlns="http://www.sms-webservice.ir"><GetCreditResult>-1</GetCreditResult></GetCreditResponse></soap:Body></soap:Envelope>
+                GeCredit-invalid-credentials:
+                  summary: اطلاعات ورود نامعتبر در GeCredit
+                  value:
+                    Body:
+                      GeCreditResponse:
+                        GeCreditResult: -1
+                  x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GeCreditResponse
+                    xmlns="http://www.sms-webservice.ir"><GeCreditResult>-1</GeCreditResult></GeCreditResponse></soap:Body></soap:Envelope>
+                GetMessagesStatus-invalid-credentials:
+                  summary: اطلاعات ورود نامعتبر در GetMessagesStatus
+                  value:
+                    Body:
+                      GetMessagesStatusResponse:
+                        GetMessagesStatusResult:
+                          long:
+                          - -1
+                  x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetMessagesStatusResponse
+                    xmlns="http://www.sms-webservice.ir"><GetMessagesStatusResult><long>-1</long></GetMessagesStatusResult></GetMessagesStatusResponse></soap:Body></soap:Envelope>
+            application/soap+xml:
+              schema:
+                $ref: '#/components/schemas/Soap12ResponseEnvelope'
+              examples:
+                GetCredit-invalid-credentials:
+                  summary: اطلاعات ورود نامعتبر در GetCredit
+                  value:
+                    Body:
+                      GetCreditResponse:
+                        GetCreditResult: -1
+                  x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetCreditResponse
+                    xmlns="http://www.sms-webservice.ir"><GetCreditResult>-1</GetCreditResult></GetCreditResponse></soap:Body></soap:Envelope>
+                GeCredit-invalid-credentials:
+                  summary: اطلاعات ورود نامعتبر در GeCredit
+                  value:
+                    Body:
+                      GeCreditResponse:
+                        GeCreditResult: -1
+                  x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GeCreditResponse
+                    xmlns="http://www.sms-webservice.ir"><GeCreditResult>-1</GeCreditResult></GeCreditResponse></soap:Body></soap:Envelope>
+        default:
+          description: خطای HTTP یا SOAP؛ قالب پاسخ ممکن است با پاکت معمول عملیات تفاوت داشته باشد.
+      x-codeSamples:
+      - lang: PHP
+        label: SendMessage
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          function setting(string $name, bool $allowEmpty = false): string
+          {
+              $value = getenv($name);
+              if ($value === false || (!$allowEmpty && trim($value) === '')) {
+                  throw new RuntimeException("Missing setting: {$name}");
+              }
+              return $value;
+          }
+          function integerSetting(string $name, int $minimum, int $maximum): int
+          {
+              $value = filter_var(setting($name), FILTER_VALIDATE_INT);
+              if ($value === false || $value < $minimum || $value > $maximum) {
+                  throw new RuntimeException("Invalid integer setting: {$name}");
+              }
+              return $value;
+          }
+          $parameters = [
+              'Username' => setting('PAYAM_RESAN_USERNAME'),
+              'PassWord' => setting('PAYAM_RESAN_PASSWORD'),
+          ];
+          $recipients = array_map('trim', explode(',', setting('PAYAM_RESAN_RECIPIENT')));
+          if (count($recipients) > 99 || in_array('', $recipients, true)) {
+              throw new RuntimeException('Supply 1 to 99 recipients.');
+          }
+          $parameters += [
+              'MessageBodie' => setting('PAYAM_RESAN_MESSAGE'),
+              'RecipientNumbers' => ['string' => $recipients],
+              'SenderNumber' => setting('PAYAM_RESAN_SENDER'),
+              'Type' => integerSetting('PAYAM_RESAN_SOAP_V2_TYPE', 0, 3),
+              'AllowedDelay' => integerSetting('PAYAM_RESAN_SOAP_V2_ALLOWED_DELAY', 0, 24),
+          ];
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          $response = $client->__soapCall('SendMessage', [$parameters]);
+          foreach (($response->SendMessageResult->long ?? []) as $index => $value) {
+              echo $index . ': ' . ($value < 0 ? 'error ' : ($value > 0 ? 'message ID ' : 'result ')) . $value . PHP_EOL;
+          }
+      - lang: XML
+        label: SendMessage / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><SendMessage
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie>پیام
+          نمونه</MessageBodie><RecipientNumbers><string>09120000001</string></RecipientNumbers><SenderNumber>3000000000</SenderNumber><Type>1</Type><AllowedDelay>0</AllowedDelay></SendMessage></soap:Body></soap:Envelope>
+      - lang: XML
+        label: SendMessage / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><SendMessage
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie>پیام
+          نمونه</MessageBodie><RecipientNumbers><string>09120000001</string></RecipientNumbers><SenderNumber>3000000000</SenderNumber><Type>1</Type><AllowedDelay>0</AllowedDelay></SendMessage></soap:Body></soap:Envelope>
+      - lang: PHP
+        label: SendMessageMultiple
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          function setting(string $name, bool $allowEmpty = false): string
+          {
+              $value = getenv($name);
+              if ($value === false || (!$allowEmpty && trim($value) === '')) {
+                  throw new RuntimeException("Missing setting: {$name}");
+              }
+              return $value;
+          }
+          function integerSetting(string $name, int $minimum, int $maximum): int
+          {
+              $value = filter_var(setting($name), FILTER_VALIDATE_INT);
+              if ($value === false || $value < $minimum || $value > $maximum) {
+                  throw new RuntimeException("Invalid integer setting: {$name}");
+              }
+              return $value;
+          }
+          $parameters = [
+              'Username' => setting('PAYAM_RESAN_USERNAME'),
+              'PassWord' => setting('PAYAM_RESAN_PASSWORD'),
+          ];
+          function listSetting(string $name): array
+          {
+              $values = json_decode(setting($name), true, 512, JSON_THROW_ON_ERROR);
+              if (!is_array($values) || !array_is_list($values) || $values === []) {
+                  throw new RuntimeException("Supply a nonempty JSON array: {$name}");
+              }
+              return $values;
+          }
+          $recipients = listSetting('PAYAM_RESAN_RECIPIENTS_JSON');
+          if (count($recipients) > 99) {
+              throw new RuntimeException('Supply 1 to 99 recipients.');
+          }
+          $messages = listSetting('PAYAM_RESAN_MESSAGES_JSON');
+          $senders = listSetting('PAYAM_RESAN_SENDERS_JSON');
+          $delays = listSetting('PAYAM_RESAN_DELAYS_JSON');
+          foreach (['MessageBodie' => $messages, 'SenderNumber' => $senders, 'AllowedDelay' => $delays] as $name => $values) {
+              if (count($values) !== 1 && count($values) !== count($recipients)) {
+                  throw new RuntimeException("{$name} must have one item or one per recipient.");
+              }
+          }
+          foreach ([$recipients, $messages, $senders] as $values) {
+              foreach ($values as $value) {
+                  if (!is_string($value) || trim($value) === '') {
+                      throw new RuntimeException('Recipients, messages and senders must be nonempty strings.');
+                  }
+              }
+          }
+          foreach ($delays as $value) {
+              if (!is_int($value) || $value < 0 || $value > 24) {
+                  throw new RuntimeException('AllowedDelay values must be integers from 0 to 24.');
+              }
+          }
+          $parameters += [
+              'MessageBodie' => ['string' => $messages],
+              'RecipientNumbers' => ['string' => $recipients],
+              'SenderNumber' => ['string' => $senders],
+              'AllowedDelay' => ['int' => $delays],
+          ];
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          $response = $client->__soapCall('SendMessageMultiple', [$parameters]);
+          foreach (($response->SendMessageMultipleResult->long ?? []) as $index => $value) {
+              echo $index . ': ' . ($value < 0 ? 'error ' : ($value > 0 ? 'message ID ' : 'result ')) . $value . PHP_EOL;
+          }
+      - lang: XML
+        label: SendMessageMultiple / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><SendMessageMultiple
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie><string>پیام
+          نخست</string><string>پیام دوم</string></MessageBodie><RecipientNumbers><string>09120000001</string><string>09120000002</string></RecipientNumbers><SenderNumber><string>3000000000</string></SenderNumber><AllowedDelay><int>0</int></AllowedDelay></SendMessageMultiple></soap:Body></soap:Envelope>
+      - lang: XML
+        label: SendMessageMultiple / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><SendMessageMultiple
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><MessageBodie><string>پیام
+          نخست</string><string>پیام دوم</string></MessageBodie><RecipientNumbers><string>09120000001</string><string>09120000002</string></RecipientNumbers><SenderNumber><string>3000000000</string></SenderNumber><AllowedDelay><int>0</int></AllowedDelay></SendMessageMultiple></soap:Body></soap:Envelope>
+      - lang: PHP
+        label: GetMessagesStatus
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          function setting(string $name, bool $allowEmpty = false): string
+          {
+              $value = getenv($name);
+              if ($value === false || (!$allowEmpty && trim($value) === '')) {
+                  throw new RuntimeException("Missing setting: {$name}");
+              }
+              return $value;
+          }
+          function integerSetting(string $name, int $minimum, int $maximum): int
+          {
+              $value = filter_var(setting($name), FILTER_VALIDATE_INT);
+              if ($value === false || $value < $minimum || $value > $maximum) {
+                  throw new RuntimeException("Invalid integer setting: {$name}");
+              }
+              return $value;
+          }
+          $parameters = [
+              'Username' => setting('PAYAM_RESAN_USERNAME'),
+              'PassWord' => setting('PAYAM_RESAN_PASSWORD'),
+          ];
+          if (PHP_INT_SIZE < 8) {
+              throw new RuntimeException('This sample requires 64-bit PHP for message IDs.');
+          }
+          $ids = array_map('trim', explode(',', setting('PAYAM_RESAN_MESSAGE_IDS')));
+          if (count($ids) > 99) {
+              throw new RuntimeException('Supply at most 99 message IDs.');
+          }
+          foreach ($ids as &$id) {
+              $id = filter_var($id, FILTER_VALIDATE_INT);
+              if ($id === false || $id < 1) {
+                  throw new RuntimeException('Message IDs must be positive int64 values.');
+              }
+          }
+          unset($id);
+          $parameters['messagesId'] = ['long' => $ids];
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          $response = $client->__soapCall('GetMessagesStatus', [$parameters]);
+          foreach (($response->GetMessagesStatusResult->long ?? []) as $index => $value) {
+              echo $index . ': ' . ($value < 0 ? 'error ' : 'status ') . $value . PHP_EOL;
+          }
+      - lang: XML
+        label: GetMessagesStatus / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetMessagesStatus
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><messagesId><long>123456789012345</long></messagesId></GetMessagesStatus></soap:Body></soap:Envelope>
+      - lang: XML
+        label: GetMessagesStatus / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetMessagesStatus
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><messagesId><long>123456789012345</long></messagesId></GetMessagesStatus></soap:Body></soap:Envelope>
+      - lang: PHP
+        label: GetCredit
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          function setting(string $name, bool $allowEmpty = false): string
+          {
+              $value = getenv($name);
+              if ($value === false || (!$allowEmpty && trim($value) === '')) {
+                  throw new RuntimeException("Missing setting: {$name}");
+              }
+              return $value;
+          }
+          function integerSetting(string $name, int $minimum, int $maximum): int
+          {
+              $value = filter_var(setting($name), FILTER_VALIDATE_INT);
+              if ($value === false || $value < $minimum || $value > $maximum) {
+                  throw new RuntimeException("Invalid integer setting: {$name}");
+              }
+              return $value;
+          }
+          $parameters = [
+              'Username' => setting('PAYAM_RESAN_USERNAME'),
+              'PassWord' => setting('PAYAM_RESAN_PASSWORD'),
+          ];
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          $response = $client->__soapCall('GetCredit', [$parameters]);
+          $value = $response->GetCreditResult;
+          if ($value < 0) {
+              throw new RuntimeException('API error: ' . $value);
+          }
+          echo 'Credit: ' . $value . PHP_EOL;
+      - lang: XML
+        label: GetCredit / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetCredit
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GetCredit></soap:Body></soap:Envelope>
+      - lang: XML
+        label: GetCredit / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetCredit
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GetCredit></soap:Body></soap:Envelope>
+      - lang: PHP
+        label: GeCredit
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          function setting(string $name, bool $allowEmpty = false): string
+          {
+              $value = getenv($name);
+              if ($value === false || (!$allowEmpty && trim($value) === '')) {
+                  throw new RuntimeException("Missing setting: {$name}");
+              }
+              return $value;
+          }
+          function integerSetting(string $name, int $minimum, int $maximum): int
+          {
+              $value = filter_var(setting($name), FILTER_VALIDATE_INT);
+              if ($value === false || $value < $minimum || $value > $maximum) {
+                  throw new RuntimeException("Invalid integer setting: {$name}");
+              }
+              return $value;
+          }
+          $parameters = [
+              'Username' => setting('PAYAM_RESAN_USERNAME'),
+              'PassWord' => setting('PAYAM_RESAN_PASSWORD'),
+          ];
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          $response = $client->__soapCall('GeCredit', [$parameters]);
+          $value = $response->GeCreditResult;
+          if ($value < 0) {
+              throw new RuntimeException('API error: ' . $value);
+          }
+          echo 'Credit: ' . $value . PHP_EOL;
+      - lang: XML
+        label: GeCredit / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GeCredit
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GeCredit></soap:Body></soap:Envelope>
+      - lang: XML
+        label: GeCredit / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GeCredit
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord></GeCredit></soap:Body></soap:Envelope>
+      - lang: PHP
+        label: GetAllMessages
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          function setting(string $name, bool $allowEmpty = false): string
+          {
+              $value = getenv($name);
+              if ($value === false || (!$allowEmpty && trim($value) === '')) {
+                  throw new RuntimeException("Missing setting: {$name}");
+              }
+              return $value;
+          }
+          function integerSetting(string $name, int $minimum, int $maximum): int
+          {
+              $value = filter_var(setting($name), FILTER_VALIDATE_INT);
+              if ($value === false || $value < $minimum || $value > $maximum) {
+                  throw new RuntimeException("Invalid integer setting: {$name}");
+              }
+              return $value;
+          }
+          $parameters = [
+              'Username' => setting('PAYAM_RESAN_USERNAME'),
+              'PassWord' => setting('PAYAM_RESAN_PASSWORD'),
+          ];
+          $parameters += [
+              'numberOfMessages' => integerSetting('PAYAM_RESAN_INBOX_COUNT', 1, 99),
+              'destNumber' => setting('PAYAM_RESAN_INBOX_NUMBER', true),
+              'ErrNum' => integerSetting('PAYAM_RESAN_SOAP_V2_ERR_NUM', -2147483648, 2147483647),
+          ];
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          $response = $client->__soapCall('GetAllMessages', [$parameters]);
+          $errNum = $response->ErrNum;
+          $rows = $response->GetAllMessagesResult->ArrayOfString ?? [];
+          echo 'ErrNum: ' . $errNum . PHP_EOL;
+          foreach ($rows as $row) {
+              if ($row === null) {
+                  continue;
+              }
+              $values = $row->string ?? [];
+              if (isset($values[0]) && is_string($values[0]) && preg_match('/^-\d+$/D', $values[0]) === 1) {
+                  echo 'Inbox error: ' . $values[0] . PHP_EOL;
+                  continue;
+              }
+              // Persist each returned row in your application before the next retrieval.
+              echo 'Received row with ' . count($values) . ' fields.' . PHP_EOL;
+          }
+      - lang: XML
+        label: GetAllMessages / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetAllMessages
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><numberOfMessages>1</numberOfMessages><destNumber></destNumber><ErrNum>0</ErrNum></GetAllMessages></soap:Body></soap:Envelope>
+      - lang: XML
+        label: GetAllMessages / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetAllMessages
+          xmlns="http://www.sms-webservice.ir"><Username>YOUR_USERNAME</Username><PassWord>YOUR_PASSWORD</PassWord><numberOfMessages>1</numberOfMessages><destNumber></destNumber><ErrNum>0</ErrNum></GetAllMessages></soap:Body></soap:Envelope>
+      - lang: PHP
+        label: Throw_error
+        source: |
+          <?php
+          declare(strict_types=1);
+
+          $client = new SoapClient('https://www.payam-resan.com/ws/v2/ws.asmx?WSDL', [
+              'soap_version' => SOAP_1_1,
+              'encoding' => 'UTF-8',
+              'features' => SOAP_SINGLE_ELEMENT_ARRAYS,
+              'exceptions' => true,
+              'trace' => false,
+              'connection_timeout' => 5,
+          ]);
+          try {
+              $response = $client->__soapCall('Throw_error', [[]]);
+              echo 'Throw_errorResult: ' . ($response->Throw_errorResult ? 'true' : 'false') . PHP_EOL;
+          } catch (SoapFault $fault) {
+              fwrite(STDERR, 'SOAP Fault: ' . $fault->faultcode . PHP_EOL);
+              exit(1);
+          }
+      - lang: XML
+        label: Throw_error / SOAP 1.1
+        source: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><Throw_error
+          xmlns="http://www.sms-webservice.ir"></Throw_error></soap:Body></soap:Envelope>
+      - lang: XML
+        label: Throw_error / SOAP 1.2
+        source: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><Throw_error
+          xmlns="http://www.sms-webservice.ir"></Throw_error></soap:Body></soap:Envelope>
+      - lang: Shell
+        label: cURL / SOAP 1.1 / GetCredit
+        source: |
+          # Save the GetCredit SOAP 1.1 XML example as request.xml and set its credentials.
+          curl --silent --show-error --include \
+            --connect-timeout 5 --max-time 20 \
+            --header 'Content-Type: text/xml; charset=utf-8' \
+            --header 'SOAPAction: "http://www.sms-webservice.ir/GetCredit"' \
+            --data-binary @request.xml \
+            'https://www.payam-resan.com/ws/v2/ws.asmx'
+      x-soap-operations:
+      - name: SendMessage
+        summary: ارسال یک متن به گیرندگان
+        description: حداکثر ۹۹ گیرنده. هر عضو منفی نتیجه، کد خطا و هر عضو مثبت، شناسه پیام ثبت‌شده است.
+          ثبت پیام به معنی تحویل نیست.
+        soapAction: http://www.sms-webservice.ir/SendMessage
+        request:
+          $ref: '#/components/schemas/SendMessage'
+        response:
+          $ref: '#/components/schemas/SendMessageResponse'
+        changes_data: true
+        runtime_verification:
+          executed: false
+        usage:
+          max_recipients: 99
+          recipient_limit_source: team-confirmation
+          message_types:
+          - 0
+          - 1
+          - 2
+          - 3
+          allowed_delay:
+            minimum: 0
+            maximum: 24
+            unit: hour
+            zero_means: unlimited
+            applies_before: leaving-service
+      - name: SendMessageMultiple
+        summary: ارسال متن‌های متفاوت به گیرندگان
+        description: حداکثر ۹۹ گیرنده. آرایه‌های MessageBodie، SenderNumber و AllowedDelay هر کدام یک
+          عضو یا به تعداد گیرندگان عضو دارند. Type در این متد وجود ندارد. نتیجه به‌ازای هر گیرنده یک شناسه
+          مثبت یا کد خطای منفی است.
+        soapAction: http://www.sms-webservice.ir/SendMessageMultiple
+        request:
+          $ref: '#/components/schemas/SendMessageMultiple'
+        response:
+          $ref: '#/components/schemas/SendMessageMultipleResponse'
+        changes_data: true
+        runtime_verification:
+          executed: false
+        usage:
+          max_recipients: 99
+          recipient_limit_source: team-confirmation
+          array_cardinality:
+            fields:
+            - MessageBodie
+            - SenderNumber
+            - AllowedDelay
+            allowed_lengths:
+            - one
+            - recipient-count
+            source: team-manual-2.08
+          allowed_delay:
+            minimum: 0
+            maximum: 24
+            unit: hour
+            zero_means: unlimited
+            applies_before: leaving-service
+      - name: GetMessagesStatus
+        summary: دریافت وضعیت پیام‌ها
+        description: طبق راهنما حداکثر ۹۹ شناسه و دو فراخوانی در ثانیه. مقدار صفر نیز یک وضعیت است. در
+          بررسی با اطلاعات ورود نامعتبر، فهرست خالی شناسه‌ها نتیجه -7 و فهرست صدعضوی نتیجه -15 برای هر
+          عضو برگرداند.
+        soapAction: http://www.sms-webservice.ir/GetMessagesStatus
+        request:
+          $ref: '#/components/schemas/GetMessagesStatus'
+        response:
+          $ref: '#/components/schemas/GetMessagesStatusResponse'
+        changes_data: false
+        runtime_verification:
+          executed: true
+          date: '2026-11-29'
+          environment: production
+          scope: invalid-credentials
+          protocols:
+          - '1.1'
+        usage:
+          max_message_ids: 99
+          max_calls_per_second: 2
+          source: team-manual-2.08
+      - name: GetCredit
+        summary: دریافت اعتبار با GetCredit
+        description: خروجی GetCreditResult از نوع double است. در بررسی با اطلاعات ورود خالی، حذف‌شده یا
+          نامعتبر، مقدار -1 با HTTP 200 بازگشت.
+        soapAction: http://www.sms-webservice.ir/GetCredit
+        request:
+          $ref: '#/components/schemas/GetCredit'
+        response:
+          $ref: '#/components/schemas/GetCreditResponse'
+        changes_data: false
+        runtime_verification:
+          executed: true
+          date: '2026-11-29'
+          environment: production
+          scope: invalid-credentials
+          protocols:
+          - '1.1'
+          - '1.2'
+      - name: GeCredit
+        summary: دریافت اعتبار با GeCredit
+        description: عملیات مستقل با خروجی GeCreditResult از نوع double است. در بررسی با اطلاعات ورود
+          خالی، حذف‌شده یا نامعتبر، مقدار -1 با HTTP 200 بازگشت.
+        soapAction: http://www.sms-webservice.ir/GeCredit
+        request:
+          $ref: '#/components/schemas/GeCredit'
+        response:
+          $ref: '#/components/schemas/GeCreditResponse'
+        changes_data: false
+        runtime_verification:
+          executed: true
+          date: '2026-11-29'
+          environment: production
+          scope: invalid-credentials
+          protocols:
+          - '1.1'
+          - '1.2'
+      - name: GetAllMessages
+        summary: دریافت پیامک‌های ورودی
+        description: 'طبق راهنما، پیام‌های هفته اخیر بازگردانده و به‌عنوان دریافت‌شده علامت‌گذاری می‌شوند؛
+          در دفعات بعد فقط پیام‌های جدید بازمی‌گردند. فاصله فراخوانی حداقل پنج ثانیه و تعداد درخواستی
+          یک تا ۹۹ است. ترتیب اطلاعات هر ردیف: شناسه، گیرنده، فرستنده، متن و تاریخ دریافت. خطای ورودی
+          در خانه [0][0] نتیجه مستند شده است. ErrNum ورودی و خروجی را مستقل از ردیف‌ها حفظ کنید.'
+        soapAction: http://www.sms-webservice.ir/GetAllMessages
+        request:
+          $ref: '#/components/schemas/GetAllMessages'
+        response:
+          $ref: '#/components/schemas/GetAllMessagesResponse'
+        changes_data: true
+        runtime_verification:
+          executed: false
+        usage:
+          requested_count:
+            minimum: 1
+            maximum: 99
+          min_interval_seconds: 5
+          empty_dest_number: all-lines
+          marks_messages_retrieved: true
+          source: team-manual-2.08
+      - name: Throw_error
+        summary: عملیات Throw_error مطابق WSDL
+        description: درخواست این عملیات عنصر خالی Throw_error است. پاسخ تعریف‌شده در WSDL دارای Throw_errorResult
+          از نوع boolean است.
+        soapAction: http://www.sms-webservice.ir/Throw_error
+        request:
+          $ref: '#/components/schemas/Throw_error'
+        response:
+          $ref: '#/components/schemas/Throw_errorResponse'
+        changes_data: null
+        runtime_verification:
+          executed: false
+      x-code-tables:
+        errors:
+          $ref: '#/components/schemas/SoapErrorCode'
+        delivery:
+          $ref: '#/components/schemas/DeliveryStatus'
+        message_type:
+          $ref: '#/components/schemas/MessageType'
+components:
+  schemas:
+    SendMessage:
+      type: object
+      xml:
+        name: SendMessage
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Username:
+          type: string
+          xml:
+            name: Username
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        PassWord:
+          type: string
+          xml:
+            name: PassWord
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        MessageBodie:
+          type: string
+          xml:
+            name: MessageBodie
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        RecipientNumbers:
+          $ref: '#/components/schemas/ArrayOfString'
+          xml:
+            name: RecipientNumbers
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfString
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        SenderNumber:
+          type: string
+          xml:
+            name: SenderNumber
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        Type:
+          xml:
+            name: Type
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:int
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: 'نوع پیام در راهنما: صفر فلش، یک عادی، دو ذخیره در سیم‌کارت و سه دریافت توسط نرم‌افزار.'
+          $ref: '#/components/schemas/MessageType'
+        AllowedDelay:
+          type: integer
+          format: int32
+          minimum: -2147483648
+          maximum: 2147483647
+          xml:
+            name: AllowedDelay
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:int
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: طبق راهنما، تأخیر مجاز بر حسب ساعت از صفر تا ۲۴ است؛ صفر یعنی بدون محدودیت. فقط
+            پیش از خروج پیام از سامانه اثر دارد.
+      x-xml-sequence:
+      - Username
+      - PassWord
+      - MessageBodie
+      - RecipientNumbers
+      - SenderNumber
+      - Type
+      - AllowedDelay
+      additionalProperties: false
+      required:
+      - Type
+      - AllowedDelay
+      description: ورودی ارسال یک متن به گیرندگان؛ حداکثر تعداد گیرندگان ۹۹ است.
+    ArrayOfString:
+      type: object
+      xml:
+        name: ArrayOfString
+        namespace: http://www.sms-webservice.ir
+      properties:
+        string:
+          type: array
+          items:
+            type:
+            - string
+            - 'null'
+          xml:
+            name: string
+            namespace: http://www.sms-webservice.ir
+            wrapped: false
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: unbounded
+          x-xsd-nillable: true
+      x-xml-sequence:
+      - string
+      additionalProperties: false
+    SendMessageResponse:
+      type: object
+      xml:
+        name: SendMessageResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        SendMessageResult:
+          $ref: '#/components/schemas/ArrayOfLong'
+          xml:
+            name: SendMessageResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfLong
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - SendMessageResult
+      additionalProperties: false
+    ArrayOfLong:
+      type: object
+      xml:
+        name: ArrayOfLong
+        namespace: http://www.sms-webservice.ir
+      properties:
+        long:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: -9223372036854775808
+            maximum: 9223372036854775807
+          xml:
+            name: long
+            namespace: http://www.sms-webservice.ir
+            wrapped: false
+          x-xsd-type: s:long
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: unbounded
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - long
+      additionalProperties: false
+    GetMessagesStatus:
+      type: object
+      xml:
+        name: GetMessagesStatus
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Username:
+          type: string
+          xml:
+            name: Username
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        PassWord:
+          type: string
+          xml:
+            name: PassWord
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        messagesId:
+          $ref: '#/components/schemas/ArrayOfLong'
+          xml:
+            name: messagesId
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfLong
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - Username
+      - PassWord
+      - messagesId
+      additionalProperties: false
+    GetMessagesStatusResponse:
+      type: object
+      xml:
+        name: GetMessagesStatusResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        GetMessagesStatusResult:
+          $ref: '#/components/schemas/ArrayOfLong'
+          xml:
+            name: GetMessagesStatusResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfLong
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          properties:
+            long:
+              type: array
+              items:
+                anyOf:
+                - $ref: '#/components/schemas/SoapErrorCode'
+                - $ref: '#/components/schemas/DeliveryStatus'
+                - type: integer
+                  format: int64
+                  minimum: -9223372036854775808
+                  maximum: 9223372036854775807
+              xml:
+                name: long
+                namespace: http://www.sms-webservice.ir
+                wrapped: false
+      x-xml-sequence:
+      - GetMessagesStatusResult
+      additionalProperties: false
+    GetCredit:
+      type: object
+      xml:
+        name: GetCredit
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Username:
+          type: string
+          xml:
+            name: Username
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        PassWord:
+          type: string
+          xml:
+            name: PassWord
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - Username
+      - PassWord
+      additionalProperties: false
+    GetCreditResponse:
+      type: object
+      xml:
+        name: GetCreditResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        GetCreditResult:
+          type: number
+          format: double
+          xml:
+            name: GetCreditResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:double
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - GetCreditResult
+      additionalProperties: false
+      required:
+      - GetCreditResult
+    GeCredit:
+      type: object
+      xml:
+        name: GeCredit
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Username:
+          type: string
+          xml:
+            name: Username
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        PassWord:
+          type: string
+          xml:
+            name: PassWord
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - Username
+      - PassWord
+      additionalProperties: false
+    GeCreditResponse:
+      type: object
+      xml:
+        name: GeCreditResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        GeCreditResult:
+          type: number
+          format: double
+          xml:
+            name: GeCreditResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:double
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - GeCreditResult
+      additionalProperties: false
+      required:
+      - GeCreditResult
+    GetAllMessages:
+      type: object
+      xml:
+        name: GetAllMessages
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Username:
+          type: string
+          xml:
+            name: Username
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        PassWord:
+          type: string
+          xml:
+            name: PassWord
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        numberOfMessages:
+          type: integer
+          format: int32
+          minimum: -2147483648
+          maximum: 2147483647
+          xml:
+            name: numberOfMessages
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:int
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: طبق راهنما، تعداد پیام‌های درخواستی از یک تا ۹۹ است.
+        destNumber:
+          type: string
+          xml:
+            name: destNumber
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: طبق راهنما، رشته خالی پیام‌های همه خطوط را انتخاب می‌کند.
+        ErrNum:
+          type: integer
+          format: int32
+          minimum: -2147483648
+          maximum: 2147483647
+          xml:
+            name: ErrNum
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:int
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: پارامتر ورودی از نوع int32 مطابق WSDL.
+      x-xml-sequence:
+      - Username
+      - PassWord
+      - numberOfMessages
+      - destNumber
+      - ErrNum
+      additionalProperties: false
+      required:
+      - numberOfMessages
+      - ErrNum
+    GetAllMessagesResponse:
+      type: object
+      xml:
+        name: GetAllMessagesResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        GetAllMessagesResult:
+          $ref: '#/components/schemas/ArrayOfArrayOfString'
+          xml:
+            name: GetAllMessagesResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfArrayOfString
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        ErrNum:
+          type: integer
+          format: int32
+          minimum: -2147483648
+          maximum: 2147483647
+          xml:
+            name: ErrNum
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:int
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: پارامتر خروجی از نوع int32 مطابق WSDL؛ مستقل از آرایه نتیجه حفظ شود.
+      x-xml-sequence:
+      - GetAllMessagesResult
+      - ErrNum
+      additionalProperties: false
+      required:
+      - ErrNum
+    ArrayOfArrayOfString:
+      type: object
+      xml:
+        name: ArrayOfArrayOfString
+        namespace: http://www.sms-webservice.ir
+      properties:
+        ArrayOfString:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/ArrayOfString'
+            - type: 'null'
+          xml:
+            name: ArrayOfString
+            namespace: http://www.sms-webservice.ir
+            wrapped: false
+          x-xsd-type: tns:ArrayOfString
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: unbounded
+          x-xsd-nillable: true
+      x-xml-sequence:
+      - ArrayOfString
+      additionalProperties: false
+    Soap11RequestEnvelope:
+      type: object
+      xml:
+        name: Envelope
+        namespace: http://schemas.xmlsoap.org/soap/envelope/
+        prefix: soap
+      properties:
+        Body:
+          oneOf:
+          - type: object
+            properties:
+              SendMessage:
+                $ref: '#/components/schemas/SendMessage'
+            required:
+            - SendMessage
+            additionalProperties: false
+          - type: object
+            properties:
+              SendMessageMultiple:
+                $ref: '#/components/schemas/SendMessageMultiple'
+            required:
+            - SendMessageMultiple
+            additionalProperties: false
+          - type: object
+            properties:
+              GetMessagesStatus:
+                $ref: '#/components/schemas/GetMessagesStatus'
+            required:
+            - GetMessagesStatus
+            additionalProperties: false
+          - type: object
+            properties:
+              GetCredit:
+                $ref: '#/components/schemas/GetCredit'
+            required:
+            - GetCredit
+            additionalProperties: false
+          - type: object
+            properties:
+              GeCredit:
+                $ref: '#/components/schemas/GeCredit'
+            required:
+            - GeCredit
+            additionalProperties: false
+          - type: object
+            properties:
+              GetAllMessages:
+                $ref: '#/components/schemas/GetAllMessages'
+            required:
+            - GetAllMessages
+            additionalProperties: false
+          - type: object
+            properties:
+              Throw_error:
+                $ref: '#/components/schemas/Throw_error'
+            required:
+            - Throw_error
+            additionalProperties: false
+          xml:
+            name: Body
+            namespace: http://schemas.xmlsoap.org/soap/envelope/
+            prefix: soap
+      required:
+      - Body
+    Soap11ResponseEnvelope:
+      type: object
+      xml:
+        name: Envelope
+        namespace: http://schemas.xmlsoap.org/soap/envelope/
+        prefix: soap
+      properties:
+        Body:
+          oneOf:
+          - type: object
+            properties:
+              SendMessageResponse:
+                $ref: '#/components/schemas/SendMessageResponse'
+            required:
+            - SendMessageResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              SendMessageMultipleResponse:
+                $ref: '#/components/schemas/SendMessageMultipleResponse'
+            required:
+            - SendMessageMultipleResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GetMessagesStatusResponse:
+                $ref: '#/components/schemas/GetMessagesStatusResponse'
+            required:
+            - GetMessagesStatusResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GetCreditResponse:
+                $ref: '#/components/schemas/GetCreditResponse'
+            required:
+            - GetCreditResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GeCreditResponse:
+                $ref: '#/components/schemas/GeCreditResponse'
+            required:
+            - GeCreditResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GetAllMessagesResponse:
+                $ref: '#/components/schemas/GetAllMessagesResponse'
+            required:
+            - GetAllMessagesResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              Throw_errorResponse:
+                $ref: '#/components/schemas/Throw_errorResponse'
+            required:
+            - Throw_errorResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              Fault:
+                type: object
+                xml:
+                  name: Fault
+                  namespace: http://schemas.xmlsoap.org/soap/envelope/
+            required:
+            - Fault
+            additionalProperties: false
+          xml:
+            name: Body
+            namespace: http://schemas.xmlsoap.org/soap/envelope/
+            prefix: soap
+      required:
+      - Body
+    Soap12RequestEnvelope:
+      type: object
+      xml:
+        name: Envelope
+        namespace: http://www.w3.org/2003/05/soap-envelope
+        prefix: soap
+      properties:
+        Body:
+          oneOf:
+          - type: object
+            properties:
+              SendMessage:
+                $ref: '#/components/schemas/SendMessage'
+            required:
+            - SendMessage
+            additionalProperties: false
+          - type: object
+            properties:
+              SendMessageMultiple:
+                $ref: '#/components/schemas/SendMessageMultiple'
+            required:
+            - SendMessageMultiple
+            additionalProperties: false
+          - type: object
+            properties:
+              GetMessagesStatus:
+                $ref: '#/components/schemas/GetMessagesStatus'
+            required:
+            - GetMessagesStatus
+            additionalProperties: false
+          - type: object
+            properties:
+              GetCredit:
+                $ref: '#/components/schemas/GetCredit'
+            required:
+            - GetCredit
+            additionalProperties: false
+          - type: object
+            properties:
+              GeCredit:
+                $ref: '#/components/schemas/GeCredit'
+            required:
+            - GeCredit
+            additionalProperties: false
+          - type: object
+            properties:
+              GetAllMessages:
+                $ref: '#/components/schemas/GetAllMessages'
+            required:
+            - GetAllMessages
+            additionalProperties: false
+          - type: object
+            properties:
+              Throw_error:
+                $ref: '#/components/schemas/Throw_error'
+            required:
+            - Throw_error
+            additionalProperties: false
+          xml:
+            name: Body
+            namespace: http://www.w3.org/2003/05/soap-envelope
+            prefix: soap
+      required:
+      - Body
+    Soap12ResponseEnvelope:
+      type: object
+      xml:
+        name: Envelope
+        namespace: http://www.w3.org/2003/05/soap-envelope
+        prefix: soap
+      properties:
+        Body:
+          oneOf:
+          - type: object
+            properties:
+              SendMessageResponse:
+                $ref: '#/components/schemas/SendMessageResponse'
+            required:
+            - SendMessageResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              SendMessageMultipleResponse:
+                $ref: '#/components/schemas/SendMessageMultipleResponse'
+            required:
+            - SendMessageMultipleResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GetMessagesStatusResponse:
+                $ref: '#/components/schemas/GetMessagesStatusResponse'
+            required:
+            - GetMessagesStatusResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GetCreditResponse:
+                $ref: '#/components/schemas/GetCreditResponse'
+            required:
+            - GetCreditResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GeCreditResponse:
+                $ref: '#/components/schemas/GeCreditResponse'
+            required:
+            - GeCreditResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              GetAllMessagesResponse:
+                $ref: '#/components/schemas/GetAllMessagesResponse'
+            required:
+            - GetAllMessagesResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              Throw_errorResponse:
+                $ref: '#/components/schemas/Throw_errorResponse'
+            required:
+            - Throw_errorResponse
+            additionalProperties: false
+          - type: object
+            properties:
+              Fault:
+                type: object
+                xml:
+                  name: Fault
+                  namespace: http://www.w3.org/2003/05/soap-envelope
+            required:
+            - Fault
+            additionalProperties: false
+          xml:
+            name: Body
+            namespace: http://www.w3.org/2003/05/soap-envelope
+            prefix: soap
+      required:
+      - Body
+    SoapErrorCode:
+      type: integer
+      format: int64
+      enum:
+      - -1
+      - -2
+      - -3
+      - -4
+      - -5
+      - -6
+      - -7
+      - -8
+      - -9
+      - -10
+      - -11
+      - -12
+      - -13
+      - -14
+      - -15
+      - -16
+      - -18
+      - -19
+      - -20
+      - -21
+      - -40
+      - -39
+      - -38
+      - -37
+      - -36
+      - -35
+      - -34
+      - -33
+      - -32
+      - -31
+      - -30
+      description: کدهای منفی راهنمای وب‌سرویس؛ شرح راهنما و مشاهده زمان اجرا با منبع جدا ثبت می‌شوند.
+    DeliveryStatus:
+      type: integer
+      format: int64
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      description: وضعیت‌های تحویل مندرج در راهنمای وب‌سرویس، صفحه ۵.
+    MessageType:
+      type: integer
+      format: int32
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      description: نوع پیام مندرج در راهنمای وب‌سرویس، صفحه ۳.
+    SendMessageMultiple:
+      type: object
+      xml:
+        name: SendMessageMultiple
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Username:
+          type: string
+          xml:
+            name: Username
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        PassWord:
+          type: string
+          xml:
+            name: PassWord
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:string
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        MessageBodie:
+          $ref: '#/components/schemas/ArrayOfString'
+          xml:
+            name: MessageBodie
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfString
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: طبق راهنما، آرایه با یک عضو مشترک یا یک عضو به‌ازای هر گیرنده.
+        RecipientNumbers:
+          $ref: '#/components/schemas/ArrayOfString'
+          xml:
+            name: RecipientNumbers
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfString
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+        SenderNumber:
+          $ref: '#/components/schemas/ArrayOfString'
+          xml:
+            name: SenderNumber
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfString
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: طبق راهنما، آرایه با یک عضو مشترک یا یک عضو به‌ازای هر گیرنده.
+        AllowedDelay:
+          $ref: '#/components/schemas/ArrayOfInt'
+          xml:
+            name: AllowedDelay
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfInt
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+          description: طبق راهنما، آرایه با یک عضو مشترک یا یک عضو به‌ازای هر گیرنده. مقدار هر تأخیر بر
+            حسب ساعت از صفر تا ۲۴ است؛ صفر یعنی بدون محدودیت.
+      x-xml-sequence:
+      - Username
+      - PassWord
+      - MessageBodie
+      - RecipientNumbers
+      - SenderNumber
+      - AllowedDelay
+      additionalProperties: false
+      description: طبق راهنما، ارسال متن‌های متفاوت به حداکثر ۹۹ گیرنده؛ این عملیات پارامتر Type ندارد.
+    ArrayOfInt:
+      type: object
+      xml:
+        name: ArrayOfInt
+        namespace: http://www.sms-webservice.ir
+      properties:
+        int:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: -2147483648
+            maximum: 2147483647
+          xml:
+            name: int
+            namespace: http://www.sms-webservice.ir
+            wrapped: false
+          x-xsd-type: s:int
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: unbounded
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - int
+      additionalProperties: false
+    SendMessageMultipleResponse:
+      type: object
+      xml:
+        name: SendMessageMultipleResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        SendMessageMultipleResult:
+          $ref: '#/components/schemas/ArrayOfLong'
+          xml:
+            name: SendMessageMultipleResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: tns:ArrayOfLong
+          x-xsd-min-occurs: 0
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - SendMessageMultipleResult
+      additionalProperties: false
+    Throw_error:
+      type: object
+      xml:
+        name: Throw_error
+        namespace: http://www.sms-webservice.ir
+      properties: {}
+      x-xml-sequence: []
+      additionalProperties: false
+      description: عنصر درخواست خالی مطابق WSDL؛ پارامتر ورودی ندارد.
+    Throw_errorResponse:
+      type: object
+      xml:
+        name: Throw_errorResponse
+        namespace: http://www.sms-webservice.ir
+      properties:
+        Throw_errorResult:
+          type: boolean
+          xml:
+            name: Throw_errorResult
+            namespace: http://www.sms-webservice.ir
+          x-xsd-type: s:boolean
+          x-xsd-min-occurs: 1
+          x-xsd-max-occurs: '1'
+          x-xsd-nillable: false
+      x-xml-sequence:
+      - Throw_errorResult
+      additionalProperties: false
+      required:
+      - Throw_errorResult
+      description: پاسخ تعریف‌شده در WSDL دارای Throw_errorResult از نوع boolean و الزامی است.
