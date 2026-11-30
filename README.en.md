@@ -10,7 +10,7 @@ The machine readable description of the <a href="https://payam-resan.com"><b>Pay
 the single source that the documentation, the language examples and the MCP server derive from
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-0a7cbd)](specs/v3/openapi.yaml)
-[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
+[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20SOAP%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
 [![Lint](https://img.shields.io/badge/redocly-clean-2ea44f)](redocly.yaml)
 [![License](https://img.shields.io/badge/license-MIT-6e7781)](LICENSE)
 
@@ -32,6 +32,10 @@ specs/
 ├── url-v1/
 │   ├── openapi.yaml
 │   └── codes/
+├── soap-v1/
+│   ├── service.wsdl
+│   ├── openapi.yaml
+│   └── codes/
 ├── v3/
 │   ├── openapi.yaml
 │   └── codes/
@@ -43,6 +47,8 @@ scripts/
 ```
 
 [URL V1](specs/url-v1/openapi.yaml) contains one sending operation;
+[SOAP V1](specs/soap-v1/openapi.yaml) contains five SOAP operations at one HTTP endpoint;
+its native XML contract is maintained in [the version's WSDL](specs/soap-v1/service.wsdl).
 [V3](specs/v3/openapi.yaml) contains 13 operations across 11 paths;
 [V4](specs/v4/openapi.yaml) contains 26 operations across 24 paths.
 For new implementations, use V4.
@@ -56,6 +62,11 @@ Changes must preserve each version's verified technical information.
 
 Our development team maintains the URL V1 reference. Implementation review
 and runtime confirmation are recorded separately.
+
+SOAP V1 combines the published WSDL with our development team's manual,
+revision 2.08. Names, element order, optional fields and nil handling follow
+the WSDL. Manual code descriptions and runtime observations retain separate
+sources and verification scopes.
 
 V3 combines the development team's approved reference with additive Swagger
 information. Descriptions, errors, retry and polling policies are preserved
@@ -96,6 +107,43 @@ The operation includes cURL and PHP samples under `x-codeSamples`. Both use
 environment settings for credentials, sender, recipient and message. Running
 either sample sends a real SMS. Result rows retain `confirmed: false` because
 their source is the implementation review, without independent live confirmation.
+
+## SOAP V1 contract
+
+The service endpoint is `https://www.payam-resan.com/ws/v1/ws.asmx`.
+The [published WSDL](https://www.payam-resan.com/ws/v1/ws.asmx?WSDL)
+defines both SOAP 1.1 and SOAP 1.2. Five methods share one POST endpoint;
+the action and element inside `Body` identify the operation. Credentials
+are XML body elements named `Username` and `PassWord`. Preserve the exact
+spellings `MessageBodie` and `messagesId`.
+
+| Operation | Input and result |
+| --- | --- |
+| `SendMessage` | One text for up to 99 recipients; positive results are message IDs and negative results are error codes |
+| `GetMessagesStatus` | A `long` ID array with corresponding results; zero is also a delivery status |
+| `GetCredit` | A separate `double` result named `GetCreditResult` |
+| `GeCredit` | A separate `double` result named `GeCreditResult` |
+| `GetAllMessages` | Rows plus the separate input/output `int32` parameter `ErrNum` |
+
+Our manual specifies at most 99 IDs and two calls per second for status queries.
+Inbox retrieval marks messages as retrieved, requires at least five seconds
+between calls, and accepts a requested count of 1–99. An empty `destNumber`
+selects all lines. Preserve `ErrNum` separately from a possible error in result
+cell `[0][0]`. Each row contains the ID, recipient, sender, text and reception date,
+in that order.
+
+HTTP success, API success and message delivery are separate. With invalid
+credentials, both credit operations returned `-1` with HTTP 200; this verifies
+that case rather than establishing identical behavior in every case.
+
+The [errors](specs/soap-v1/codes/error-codes.yaml),
+[delivery states](specs/soap-v1/codes/status-codes.yaml),
+[message types](specs/soap-v1/codes/message-types.yaml) and
+[HTTP inventory](specs/soap-v1/codes/http-status.yaml) remain separate.
+The OpenAPI reference includes PHP samples for all five methods, XML for both
+protocols, and a cURL credit query. PHP samples use `SOAP_SINGLE_ELEMENT_ARRAYS`
+to preserve a single inbox row. Executing the sending sample sends SMS;
+executing the inbox sample changes message retrieval state.
 
 ## V4 contract
 
@@ -229,12 +277,15 @@ python3 scripts/validate.py
 Run the independent OpenAPI check with Redocly:
 
 ```bash
-docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
+docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/soap-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
 ```
 
 Podman can replace Docker. With the image already downloaded,
 `--pull=never --network=none` permits an offline run.
 [Our Redocly configuration](redocly.yaml) records validation rules and exceptions.
+
+SOAP V1 checks also reconcile code tables, operations, actions, element order,
+required fields, nil handling and the native WSDL hash.
 
 The validator reports verification warnings separately from errors.
 Its `--strict` option also fails on warnings; `--gaps` lists the code rows

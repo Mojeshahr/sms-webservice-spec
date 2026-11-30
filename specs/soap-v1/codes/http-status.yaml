@@ -1,0 +1,75 @@
+version: soap-v1
+sources:
+  specification: ../openapi.yaml
+  wsdl: https://www.payam-resan.com/ws/v1/ws.asmx?WSDL
+  captured: '2026-11-29'
+schema_document: ../openapi.yaml
+guidance:
+- HTTP 200 به‌تنهایی موفقیت عملیات را ثابت نمی‌کند.
+- مقدار default کد عددی HTTP نیست.
+operations:
+- method: POST
+  path: /ws/v1/ws.asmx
+  operation_id: SoapV1Dispatch
+  soap_operations:
+  - SendMessage
+  - GetMessagesStatus
+  - GetCredit
+  - GeCredit
+  - GetAllMessages
+  responses:
+    '200':
+      description: پاکت XML پاسخ؛ نتیجه هر عملیات را مستقل از وضعیت HTTP بررسی کنید.
+      content:
+        text/xml:
+          schema:
+            $ref: '#/components/schemas/Soap11ResponseEnvelope'
+          examples:
+            GetCredit-invalid-credentials:
+              summary: اطلاعات ورود نامعتبر در GetCredit
+              value:
+                Body:
+                  GetCreditResponse:
+                    GetCreditResult: -1
+              x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetCreditResponse
+                xmlns="http://www.sms-webservice.ir"><GetCreditResult>-1</GetCreditResult></GetCreditResponse></soap:Body></soap:Envelope>
+            GeCredit-invalid-credentials:
+              summary: اطلاعات ورود نامعتبر در GeCredit
+              value:
+                Body:
+                  GeCreditResponse:
+                    GeCreditResult: -1
+              x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GeCreditResponse
+                xmlns="http://www.sms-webservice.ir"><GeCreditResult>-1</GeCreditResult></GeCreditResponse></soap:Body></soap:Envelope>
+            GetMessagesStatus-invalid-credentials:
+              summary: اطلاعات ورود نامعتبر در GetMessagesStatus
+              value:
+                Body:
+                  GetMessagesStatusResponse:
+                    GetMessagesStatusResult:
+                      long:
+                      - -1
+              x-xml-example: <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetMessagesStatusResponse
+                xmlns="http://www.sms-webservice.ir"><GetMessagesStatusResult><long>-1</long></GetMessagesStatusResult></GetMessagesStatusResponse></soap:Body></soap:Envelope>
+        application/soap+xml:
+          schema:
+            $ref: '#/components/schemas/Soap12ResponseEnvelope'
+          examples:
+            GetCredit-invalid-credentials:
+              summary: اطلاعات ورود نامعتبر در GetCredit
+              value:
+                Body:
+                  GetCreditResponse:
+                    GetCreditResult: -1
+              x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GetCreditResponse
+                xmlns="http://www.sms-webservice.ir"><GetCreditResult>-1</GetCreditResult></GetCreditResponse></soap:Body></soap:Envelope>
+            GeCredit-invalid-credentials:
+              summary: اطلاعات ورود نامعتبر در GeCredit
+              value:
+                Body:
+                  GeCreditResponse:
+                    GeCreditResult: -1
+              x-xml-example: <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><GeCreditResponse
+                xmlns="http://www.sms-webservice.ir"><GeCreditResult>-1</GeCreditResult></GeCreditResponse></soap:Body></soap:Envelope>
+    default:
+      description: خطای HTTP یا SOAP؛ قالب پاسخ ممکن است با پاکت معمول عملیات تفاوت داشته باشد.

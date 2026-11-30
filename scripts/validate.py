@@ -24,6 +24,8 @@ import pathlib
 import html
 import re
 import unicodedata
+import hashlib
+import xml.etree.ElementTree as ET
 
 try:
     import yaml
@@ -78,6 +80,11 @@ V4_TABLES = [
 URL_V1_TABLES = [
     ("result-codes.yaml", ["PanelResult"], "نتیجه پنل"),
 ]
+SOAP_V1_TABLES = [
+    ("error-codes.yaml", ["SoapErrorCode"], "کد خطای SOAP"),
+    ("status-codes.yaml", ["DeliveryStatus"], "وضعیت تحویل SOAP"),
+    ("message-types.yaml", ["MessageType"], "نوع پیام SOAP"),
+]
 
 errors = []
 warnings = []
@@ -126,7 +133,7 @@ def dig(node, keys):
 
 
 def check_codes(label, version_dir, schemas):
-    tables = {"v4": V4_TABLES, "url-v1": URL_V1_TABLES}.get(label, TABLES)
+    tables = {"v4": V4_TABLES, "url-v1": URL_V1_TABLES, "soap-v1": SOAP_V1_TABLES}.get(label, TABLES)
     for filename, keys, what in tables:
         table_path = version_dir / "codes" / filename
         node = dig(schemas, keys)
@@ -144,7 +151,17 @@ def check_codes(label, version_dir, schemas):
             continue
 
         table = load(table_path)
-        rows = table.get("codes") or []
+        rows = []
+        for row in table.get("codes") or []:
+            if "code_range" not in row:
+                rows.append(row)
+                continue
+            bounds = row["code_range"]
+            if ("code" in row or not isinstance(bounds, list) or len(bounds) != 2
+                    or any(type(bound) is not int for bound in bounds) or bounds[0] > bounds[1]):
+                errors.append(f"{label}: code_range در {filename} باید دو کران صحیح صعودی و بدون code باشد")
+                continue
+            rows.extend(dict(row, code=code) for code in range(bounds[0], bounds[1] + 1))
         in_spec = set(enum)
         # هر کد باید در قرارداد منتشرشده پشتوانه داشته باشد.
         expected = {r["code"] for r in rows if row_exists(r)}
@@ -231,6 +248,96 @@ def check_refs(label, spec, schemas):
         warnings.append(f"{label}: مدل {name} به آن ارجاعی نیست")
 
 
+def check_soap_v1(version_dir, spec, schemas):
+    wsdl_path = version_dir / "service.wsdl"
+    if not wsdl_path.exists():
+        errors.append("soap-v1: service.wsdl نیست")
+        return
+    try:
+        wsdl = ET.parse(wsdl_path).getroot()
+    except ET.ParseError as error:
+        errors.append(f"soap-v1: WSDL نامعتبر است: {error}")
+        return
+    ns = {"w": "http://schemas.xmlsoap.org/wsdl/", "s": "http://www.w3.org/2001/XMLSchema"}
+    methods = [item.get("name") for item in wsdl.findall("w:portType/w:operation", ns)]
+    operation = dig(spec, ["paths", "/ws/v1/ws.asmx", "post"]) or {}
+    documented = operation.get("x-soap-operations", [])
+    if [item.get("name") for item in documented] != methods:
+        errors.append("soap-v1: فهرست عملیات SOAP با WSDL یکسان نیست")
+    namespace = wsdl.get("targetNamespace")
+    actions = {item.get("name"): item.get("soapAction") for item in documented}
+    binding = wsdl.find("w:binding", ns)
+    if binding is None:
+        errors.append("soap-v1: binding در WSDL نیست")
+        return
+    for item in binding.findall("w:operation", ns):
+        action = item.find("{http://schemas.xmlsoap.org/wsdl/soap/}operation")
+        if actions.get(item.get("name")) != action.get("soapAction"):
+            errors.append(f"soap-v1: SOAPAction متد {item.get('name')} با WSDL یکسان نیست")
+    for item in documented:
+        name = item.get("name")
+        if item.get("request") != {"$ref": f"#/components/schemas/{name}"} or item.get("response") != {"$ref": f"#/components/schemas/{name}Response"}:
+            errors.append(f"soap-v1: مدل درخواست یا پاسخ متد {name} با WSDL یکسان نیست")
+    for definition in wsdl.findall("w:types/s:schema/*", ns):
+        name = definition.get("name")
+        sequence = definition.find("s:complexType/s:sequence", ns) if definition.tag.endswith("}element") else definition.find("s:sequence", ns)
+        if sequence is None:
+            continue
+        model = schemas.get(name, {})
+        if model.get("xml") != {"name": name, "namespace": namespace}:
+            errors.append(f"soap-v1: نام یا namespace مدل {name} با WSDL یکسان نیست")
+        expected_order = [field.get("name") for field in sequence]
+        expected_required = [field.get("name") for field in sequence if int(field.get("minOccurs", "1")) > 0]
+        if model.get("x-xml-sequence") != expected_order or list(model.get("properties", {})) != expected_order:
+            errors.append(f"soap-v1: ترتیب یا نام عناصر {name} با WSDL یکسان نیست")
+        if model.get("required", []) != expected_required:
+            errors.append(f"soap-v1: فیلدهای الزامی {name} با minOccurs در WSDL یکسان نیستند")
+        for field in sequence:
+            field_name = field.get("name")
+            value = model.get("properties", {}).get(field_name, {})
+            expected = {"x-xsd-type": field.get("type"), "x-xsd-min-occurs": int(field.get("minOccurs", "1")),
+                        "x-xsd-max-occurs": field.get("maxOccurs", "1"), "x-xsd-nillable": field.get("nillable", "false") == "true"}
+            if any(value.get(key) != expected_value for key, expected_value in expected.items()):
+                errors.append(f"soap-v1: مشخصات XSD فیلد {name}.{field_name} با WSDL یکسان نیست")
+            if value.get("xml", {}).get("name") != field_name or value.get("xml", {}).get("namespace") != namespace:
+                errors.append(f"soap-v1: نام XML فیلد {name}.{field_name} با WSDL یکسان نیست")
+            repeated = field.get("maxOccurs", "1") != "1"
+            if repeated and value.get("type") != "array":
+                errors.append(f"soap-v1: فیلد تکرارشونده {name}.{field_name} آرایه نیست")
+            scalar = value.get("items", {}) if repeated else value
+            scalar_types = scalar.get("type", [])
+            nullable = "null" in (scalar_types if isinstance(scalar_types, list) else [scalar_types]) or any(item.get("type") == "null" for item in scalar.get("anyOf", []))
+            if nullable != expected["x-xsd-nillable"]:
+                errors.append(f"soap-v1: nullable فیلد {name}.{field_name} با nillable در WSDL یکسان نیست")
+            qname = field.get("type")
+            resolved = schemas.get(scalar.get("$ref", "").rsplit("/", 1)[-1], scalar)
+            expected_type = {"s:string": "string", "s:int": "integer", "s:long": "integer", "s:double": "number"}.get(qname)
+            if expected_type:
+                actual_types = resolved.get("type", [])
+                actual_types = actual_types if isinstance(actual_types, list) else [actual_types]
+                if expected_type not in actual_types or set(actual_types) - {expected_type, "null"}:
+                    errors.append(f"soap-v1: نوع فیلد {name}.{field_name} با WSDL یکسان نیست")
+                expected_format = {"s:int": "int32", "s:long": "int64", "s:double": "double"}.get(qname)
+                if expected_format and resolved.get("format") != expected_format:
+                    errors.append(f"soap-v1: قالب عددی فیلد {name}.{field_name} با WSDL یکسان نیست")
+            elif qname and qname.startswith("tns:"):
+                expected_ref = "#/components/schemas/" + qname.split(":", 1)[1]
+                references = [scalar.get("$ref")] + [item.get("$ref") for item in scalar.get("anyOf", [])]
+                if expected_ref not in references:
+                    errors.append(f"soap-v1: نوع مرکب فیلد {name}.{field_name} با WSDL یکسان نیست")
+    expected_hash = dig(spec, ["x-source-verification", "wsdl", "sha256"])
+    if hashlib.sha256(wsdl_path.read_bytes()).hexdigest() != expected_hash:
+        errors.append("soap-v1: هش منبع WSDL با فایل قرارداد یکسان نیست")
+    inventory_path = version_dir / "codes" / "http-status.yaml"
+    if not inventory_path.exists():
+        errors.append("soap-v1: فهرست HTTP نیست")
+        return
+    inventory = load(inventory_path)
+    entries = inventory.get("operations", [])
+    if len(entries) != 1 or entries[0].get("soap_operations") != methods or entries[0].get("responses") != operation.get("responses"):
+        errors.append("soap-v1: فهرست HTTP با عملیات SOAP یا پاسخ‌های spec یکسان نیست")
+
+
 def check_version(version_dir, quiet):
     label = version_dir.name
     spec_path = version_dir / "openapi.yaml"
@@ -244,6 +351,8 @@ def check_version(version_dir, quiet):
     check_codes(label, version_dir, schemas)
     op_ids = check_operations(label, spec)
     check_refs(label, spec, schemas)
+    if label == "soap-v1":
+        check_soap_v1(version_dir, spec, schemas)
 
     for table_path in sorted((version_dir / "codes").glob("*.yaml")):
         table = load(table_path)
@@ -252,7 +361,9 @@ def check_version(version_dir, quiet):
             warnings.append(f"{label}: {table_path.name} حل‌نشده است. {question}")
 
     if not quiet:
-        print(f"{label}: {len(spec.get('paths') or {})} مسیر، {len(op_ids)} عملیات، {len(schemas)} مدل")
+        soap_count = len(dig(spec, ["paths", "/ws/v1/ws.asmx", "post", "x-soap-operations"]) or []) if label == "soap-v1" else 0
+        soap_summary = f"، {soap_count} عملیات SOAP" if soap_count else ""
+        print(f"{label}: {len(spec.get('paths') or {})} مسیر، {len(op_ids)} عملیات HTTP، {len(schemas)} مدل{soap_summary}")
 
 
 def main():

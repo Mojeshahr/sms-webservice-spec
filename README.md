@@ -10,7 +10,7 @@
 منبع واحدی که مستندات، نمونه‌کدها و سرور MCP از آن مشتق می‌شوند
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-0a7cbd)](specs/v3/openapi.yaml)
-[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
+[![API](https://img.shields.io/badge/API-URL%20V1%20%2B%20SOAP%20V1%20%2B%20V3%20%2B%20V4-777bb4)](https://payam-resan.com)
 [![Lint](https://img.shields.io/badge/redocly-clean-2ea44f)](redocly.yaml)
 [![License](https://img.shields.io/badge/license-MIT-6e7781)](LICENSE)
 
@@ -32,6 +32,10 @@ specs/
 ├── url-v1/
 │   ├── openapi.yaml
 │   └── codes/
+├── soap-v1/
+│   ├── service.wsdl
+│   ├── openapi.yaml
+│   └── codes/
 ├── v3/
 │   ├── openapi.yaml
 │   └── codes/
@@ -43,6 +47,8 @@ scripts/
 ```
 
 توصیف [نسخه نشانی ۱](specs/url-v1/openapi.yaml) شامل یک عملیات ارسال است.
+توصیف [نسخه SOAP ۱](specs/soap-v1/openapi.yaml) شامل پنج عملیات SOAP در یک مسیر HTTP است؛
+قرارداد اصلی XML در فایل [WSDL همین نسخه](specs/soap-v1/service.wsdl) نگهداری می‌شود.
 توصیف [نسخه ۳](specs/v3/openapi.yaml) شامل ۱۳ عملیات در ۱۱ مسیر است.
 توصیف [نسخه ۴](specs/v4/openapi.yaml) شامل ۲۶ عملیات در ۲۴ مسیر است.
 نسخه پیشنهادی برای پیاده‌سازی تازه، نسخه ۴ است.
@@ -55,6 +61,10 @@ scripts/
 
 مرجع نسخه نشانی ۱ توسط تیم توسعه ما نگهداری می‌شود.
 بررسی پیاده‌سازی و تأیید زمان اجرا جداگانه ثبت می‌شوند.
+
+مرجع نسخه SOAP ۱ بر پایه WSDL منتشرشده و راهنمای تیم توسعه، ویرایش ۲٫۰۸، است.
+نام‌ها، ترتیب عناصر، اختیاری‌بودن و امکان `nil` از WSDL حفظ شده‌اند.
+شرح کدهای راهنما و مشاهدات زمان اجرا با منبع و دامنه بررسی جدا ثبت می‌شوند.
 
 مرجع نسخه ۳ شامل اطلاعات تأییدشده مستقیم تیم توسعه و افزوده‌های Swagger است.
 توضیح‌ها، خطاها، سیاست‌های تلاش دوباره و استعلام وضعیت از
@@ -96,6 +106,42 @@ scripts/
 اطلاعات ورود، فرستنده، گیرنده و متن را از تنظیمات محیط می‌خوانند.
 اجرای هر نمونه پیامک واقعی می‌فرستد. ردیف‌های نتیجه مقدار `confirmed: false`
 دارند، چون منبع آن‌ها بررسی پیاده‌سازی است و تأیید مستقل زمان اجرا ثبت نشده است.
+
+## قرارداد نسخه SOAP ۱
+
+نشانی سرویس `https://www.payam-resan.com/ws/v1/ws.asmx` است و
+قرارداد [WSDL منتشرشده](https://www.payam-resan.com/ws/v1/ws.asmx?WSDL)
+هر دو پروتکل SOAP 1.1 و SOAP 1.2 را تعریف می‌کند.
+پنج متد از یک مسیر `POST` استفاده می‌کنند؛ مقدار action و عنصر داخل `Body`
+عملیات را مشخص می‌کنند. اطلاعات ورود در عناصر `Username` و `PassWord`
+بدنه XML قرار می‌گیرند. املای `MessageBodie` و `messagesId` عین قرارداد است.
+
+| عملیات | ورودی و نتیجه |
+| --- | --- |
+| متد `SendMessage` | ارسال یک متن به حداکثر ۹۹ گیرنده؛ هر نتیجه مثبت شناسه پیام و هر نتیجه منفی کد خطا است |
+| متد `GetMessagesStatus` | آرایه شناسه‌های `long` و نتیجه متناظر؛ مقدار صفر نیز وضعیت تحویل است |
+| متد `GetCredit` | خروجی مستقل `GetCreditResult` از نوع `double` |
+| متد `GeCredit` | خروجی مستقل `GeCreditResult` از نوع `double` |
+| متد `GetAllMessages` | نتیجه شامل آرایه ردیف‌ها و پارامتر مستقل ورودی و خروجی `ErrNum` از نوع `int32` است |
+
+راهنما برای استعلام وضعیت، حداکثر ۹۹ شناسه و دو فراخوانی در ثانیه را مشخص می‌کند.
+دریافت صندوق پیام‌ها را به‌عنوان دریافت‌شده علامت‌گذاری می‌کند؛ فاصله فراخوانی
+حداقل پنج ثانیه و تعداد پیام درخواستی از یک تا ۹۹ است. رشته خالی `destNumber`
+همه خطوط را انتخاب می‌کند. مقدار `ErrNum` را جدا از خطای احتمالی خانه `[0][0]`
+نتیجه نگهداری کنید. ترتیب اطلاعات هر ردیف، شناسه، گیرنده، فرستنده، متن و تاریخ دریافت است.
+
+پاسخ HTTP موفق را با موفقیت API یا تحویل پیامک یکسان نگیرید. در بررسی با اطلاعات
+ورود نامعتبر، هر دو متد اعتبار مقدار `-1` را با HTTP `200` برگرداندند؛ این بررسی
+به معنی یکسان‌بودن همه رفتارهای آن‌ها نیست.
+
+جدول [خطاها](specs/soap-v1/codes/error-codes.yaml)، جدول
+وضعیت [تحویل](specs/soap-v1/codes/status-codes.yaml)، جدول
+نوع [پیام](specs/soap-v1/codes/message-types.yaml) و
+فهرست [HTTP](specs/soap-v1/codes/http-status.yaml) مستقل هستند.
+مرجع OpenAPI برای هر پنج متد نمونه PHP و XML هر دو پروتکل، و نمونه cURL برای
+استعلام اعتبار دارد. نمونه‌های PHP از `SOAP_SINGLE_ELEMENT_ARRAYS` استفاده می‌کنند
+تا ردیف تک‌عضوی صندوق حفظ شود. اجرای نمونه ارسال پیامک می‌فرستد و اجرای نمونه
+دریافت صندوق، وضعیت دریافت پیام‌ها را تغییر می‌دهد.
 
 ## قرارداد نسخه ۴
 
@@ -246,12 +292,15 @@ python3 scripts/validate.py
 بررسی مستقل OpenAPI با تصویر Redocly انجام می‌شود:
 
 ```bash
-docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
+docker run --rm -v "$PWD":/spec -w /spec redocly/cli lint specs/url-v1/openapi.yaml specs/soap-v1/openapi.yaml specs/v3/openapi.yaml specs/v4/openapi.yaml
 ```
 
 امکان استفاده از Podman به‌جای Docker وجود دارد. برای تصویر از پیش دریافت‌شده،
 گزینه‌های `--pull=never --network=none` اجرای اعتبارسنجی بدون شبکه را فراهم می‌کنند.
 قواعد و استثناهای اعتبارسنجی در [پیکربندی Redocly](redocly.yaml) ثبت شده‌اند.
+
+بررسی نسخه SOAP ۱، جدول‌های کد، فهرست عملیات، action، ترتیب عناصر، فیلدهای
+الزامی، امکان `nil` و هش قرارداد WSDL را نیز تطبیق می‌دهد.
 
 اعتبارسنج هشدارهای تأیید را جدا از خطاها گزارش می‌کند.
 گزینه `--strict` هشدارها را نیز شکست حساب می‌کند؛ گزینه `--gaps` ردیف‌های

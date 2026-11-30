@@ -2,6 +2,9 @@
 # CRLF می‌کند و اولین کامیت، کل مخزن را بازنویسی‌شده نشان می‌دهد.
 * text=auto eol=lf
 
+# Preserve the published WSDL bytes for source checksum verification.
+specs/soap-v1/service.wsdl -text -eol whitespace=cr-at-eol
+
 # دارایی‌های دودویی: نه یکسان‌سازی خط، نه دیف متنی.
 *.png   binary
 *.jpg   binary

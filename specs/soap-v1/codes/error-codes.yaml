@@ -1,0 +1,144 @@
+version: soap-v1
+sources:
+  specification: ../openapi.yaml
+  verification: team-manual
+  reviewed: '2026-11-29'
+  team: تیم توسعه پیام رسان
+  manual:
+    title: راهنمای استفاده از وب سرویس ارسال پیامک
+    revision: '2.08'
+    printed_date: 97/08/23
+    page: 9
+guidance:
+- شرح این جدول عین معنای کد در راهنما است؛ مشاهده عدد در یک عملیات، تأیید همان علت در همه عملیات نیست.
+- کد منفی خطای API است؛ با HTTP و وضعیت تحویل غیرمنفی تفاوت دارد.
+codes:
+- code: -1
+  fa: نام کاربري يا کلمه عبور وارد شده اشتباه است.
+  exists: true
+  confirmed: true
+  retry: null
+  runtime_verification:
+    date: '2026-11-29'
+    environment: production
+    operations:
+    - GeCredit
+    - GetCredit
+    - GetMessagesStatus
+    trigger: invalid-credentials
+- code: -2
+  fa: ارسال از طريق وب سرويس براي اين کاربر غیر فعال است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -3
+  fa: سرويس موقتا غیر فعال است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -4
+  fa: شماره فرستنده متعلق به اين کاربر نیست.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -5
+  fa: شماره تلفن همراه گیرنده اشتباه است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -6
+  fa: اعتبار کاربر براي ارسال کافي نیست.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -7
+  fa: آرايه گیرندگان خالي است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -8
+  fa: تعداد شماره هاي گیرنده موجود در آرايه بیشتر از تعداد مجاز است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -9
+  fa: شماره فرستنده اشتباه است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -10
+  fa: آرايه شناسه پیام خالي است .
+  exists: true
+  confirmed: false
+  retry: null
+- code: -11
+  fa: حساب کاربر مسدود است .
+  exists: true
+  confirmed: false
+  retry: null
+- code: -12
+  fa: تلفن همراه کاربر فعال نیست .( بايد با ورود به سامانه مراحل فعال سازي را طي کنید)
+  exists: true
+  confirmed: false
+  retry: null
+- code: -13
+  fa: ايمیل کاربر فعال نیست .( بايد با ورود به سامانه مراحل فعال سازي را طي کنید)
+  exists: true
+  confirmed: false
+  retry: null
+- code: -14
+  fa: شماره اختصاصي گیرنده پیام اشتباه است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -15
+  fa: تعداد پیامک هاي درخواستي خارج از محدوده مجاز است .
+  exists: true
+  confirmed: false
+  retry: null
+- code: -16
+  fa: تاخیر مجاز بايد يک عدد بین 0 تا 24 باشد .
+  exists: true
+  confirmed: false
+  retry: null
+- code: -18
+  fa: متن پیام اشتباه است.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -19
+  fa: تعداد خانه هاي آرايه متن بايد برابر 1 يا به تعداد خانه هاي آرايه دريافت کننده باشد.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -20
+  fa: تعداد خانه هاي آرايه فرستنده بايد برابر 1 يا به تعداد خانه هاي آرايه دريافت کننده باشد.
+  exists: true
+  confirmed: false
+  retry: null
+- code: -21
+  fa: تعداد خانه هاي آرايه تاخیر مجاز بايد برابر 1 يا به تعداد خانه هاي آرايه دريافت کننده باشد.
+  exists: true
+  confirmed: false
+  retry: null
+- code_range: [-40, -30]
+  fa: خطاي داخلي ،درخواست مجددا ارسال شود .
+  exists: true
+  confirmed: false
+  retry: null
+observations:
+- operation: GetMessagesStatus
+  date: '2026-11-29'
+  environment: production
+  credentials: invalid
+  trigger: empty-or-omitted-message-id-array
+  code: -7
+  http_status: 200
+- operation: GetMessagesStatus
+  date: '2026-11-29'
+  environment: production
+  credentials: invalid
+  trigger: 100-message-ids
+  code: -15
+  result_count: 100
+  http_status: 200

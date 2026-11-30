@@ -1,0 +1,28 @@
+version: soap-v1
+sources:
+  specification: ../openapi.yaml
+  verification: team-manual
+  reviewed: '2026-11-29'
+  team: تیم توسعه پیام رسان
+  manual:
+    title: راهنمای استفاده از وب سرویس ارسال پیامک
+    revision: '2.08'
+    printed_date: 97/08/23
+    page: 3
+codes:
+- code: 0
+  fa: نمایش مستقیم روی صفحه گیرنده (خبری یا فلش)
+  exists: true
+  confirmed: false
+- code: 1
+  fa: ذخیره روی موبایل گیرنده (حالت عادی)
+  exists: true
+  confirmed: false
+- code: 2
+  fa: ذخیره روی سیم‌کارت گیرنده
+  exists: true
+  confirmed: false
+- code: 3
+  fa: ذخیره در نرم‌افزار مخصوص دریافت پیامک
+  exists: true
+  confirmed: false

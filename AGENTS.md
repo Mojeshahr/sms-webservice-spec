@@ -20,9 +20,14 @@ record source review separately from runtime confirmation. Keep its query creden
 panel-result flags separate from SOAP and REST contracts.
 Do not publish internal repository names, file paths, commit identifiers or
 internal source hashes in documentation or specification metadata.
+SOAP V1 has five SOAP operations at one HTTP endpoint `/ws/v1/ws.asmx`,
+maintained under `specs/soap-v1/`. Preserve its native `service.wsdl` alongside
+the OpenAPI transport description. Do not invent separate HTTP paths for SOAP
+methods. Preserve `PassWord`, `MessageBodie`, XML namespaces, element order,
+minOccurs and nillable independently. Keep `GeCredit` and `GetCredit` distinct.
 V3 publishes 13 operations across 11 paths; V4 publishes 26 across 24.
 Specifications and code tables are maintained directly under `specs/url-v1/`,
-`specs/v3/` and `specs/v4/`. Update these files in place. Do not add source-copy
+`specs/soap-v1/`, `specs/v3/` and `specs/v4/`. Update these files in place. Do not add source-copy
 directories, approval manifests, generators or test directories.
 Preserve V3 descriptions, constraints, examples, code rows, retry rules,
 polling policies, template/panel mappings and confirmed metadata.
@@ -103,6 +108,9 @@ docker run --rm -v "$PWD:/spec" -w /spec redocly/cli lint specs/v3/openapi.yaml 
 ```
 
 Include `specs/url-v1/openapi.yaml` in the Redocly invocation when checking URL V1.
+Include `specs/soap-v1/openapi.yaml` when checking SOAP V1. The validator also
+checks its native WSDL and operation metadata. Manual descriptions and runtime
+observations have separate provenance; client fixtures are not service verification.
 
 Podman may replace Docker. The validator checks code-table consistency,
 references, operation metadata and Persian README formatting. Preserve the
