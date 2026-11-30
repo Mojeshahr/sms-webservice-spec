@@ -25,6 +25,27 @@ authoritative machine-readable API reference. Our documentation site, language
 examples, client generators and MCP server consume these contracts. Our product
 and engineering teams are responsible for keeping them consistent with the service.
 
+## Contents
+
+- [Layout](#layout)
+- [Contract evidence](#contract-evidence)
+- [URL V1 contract](#url-v1)
+- [SOAP V1 contract](#soap-v1)
+- [V3 contract](#v3)
+  - [What you need to know about V3 responses](#v3-responses)
+  - [Why the V3 code tables live outside the spec](#v3-code-tables)
+  - [V3 code-table coverage](#v3-code-coverage)
+  - [V3 integration details](#v3-integration)
+  - [V3 request and schema details](#v3-requests)
+- [V4 contract](#v4)
+  - [V4 code-table coverage](#v4-code-coverage)
+- [Validation](#validation)
+- [Consumers](#consumers)
+- [Maintenance](#maintenance)
+- [License](#license)
+
+<a id="layout"></a>
+
 ## Layout
 
 ```text
@@ -58,6 +79,8 @@ existing version files.
 OpenAPI definitions and code tables are maintained directly under `specs/`.
 Changes must preserve each version's verified technical information.
 
+<a id="contract-evidence"></a>
+
 ## Contract evidence
 
 Our development team maintains the URL V1 reference. Implementation review
@@ -90,6 +113,8 @@ The V3 address is team-confirmed; the V4 address is published in V4 Swagger.
 
 Our published contract excludes V4 `SendMultiple` from sandbox.
 
+<a id="url-v1"></a>
+
 ## URL V1 contract
 
 Our [URL V1 reference](specs/url-v1/openapi.yaml) documents
@@ -107,6 +132,8 @@ The operation includes cURL and PHP samples under `x-codeSamples`. Both use
 environment settings for credentials, sender, recipient and message. Running
 either sample sends a real SMS. Result rows retain `confirmed: false` because
 their source is the implementation review, without independent live confirmation.
+
+<a id="soap-v1"></a>
 
 ## SOAP V1 contract
 
@@ -144,6 +171,89 @@ The OpenAPI reference includes PHP samples for all five methods, XML for both
 protocols, and a cURL credit query. PHP samples use `SOAP_SINGLE_ELEMENT_ARRAYS`
 to preserve a single inbox row. Executing the sending sample sends SMS;
 executing the inbox sample changes message retrieval state.
+
+<a id="v3"></a>
+
+## V3 contract
+
+<a id="v3-responses"></a>
+
+### What you need to know about V3 responses
+
+Three V3 behaviours of the service that shape every integration:
+
+| Behaviour                                                          | What it means for you                                                                              |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| All 13 V3 operations document `200`, `429` and `default` responses | inspect `Success` when the normal envelope is present; HTTP errors may use another response format |
+| `ErrorCode` means something only on failure                        | until `Success` is `false`, reading it is meaningless                                              |
+| The key travels inside the request                                 | a query parameter on `GET`, a body field on `POST`, never a header                                 |
+
+All three V3 behaviours are described in full in the `info` section of
+[`openapi.yaml`](specs/v3/openapi.yaml).
+
+<a id="v3-code-tables"></a>
+
+### Why the V3 code tables live outside the spec
+
+The V3 `ErrorCode` and `StatusCode` values are needed in two places: as an
+`enum` in the response schema, and as a "what does this number mean" table that the
+documentation, the examples and the MCP server render. Neither is enough on its
+own, and keeping the Persian text inside the `description` of an enum makes it
+practically unusable.
+
+So the V3 numbers stay in the spec, the text lives in `specs/v3/codes/`, and
+[`scripts/validate.py`](scripts/validate.py) fails if the two drift apart.
+
+<a id="v3-code-coverage"></a>
+
+### V3 code-table coverage
+
+| Table                                                         | What it holds                                                                                      |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [HTTP responses](specs/v3/codes/http-status.yaml)             | responses, schemas and examples for all 13 operations                                              |
+| [`error-codes.yaml`](specs/v3/codes/error-codes.yaml)         | 20 current error codes and one retained non-current row, with causes, remedies and `retry` classes |
+| [`status-codes.yaml`](specs/v3/codes/status-codes.yaml)       | 22 message states, `0` to `21`, each with a `disposition`                                          |
+| [`template-status.yaml`](specs/v3/codes/template-status.yaml) | 3 template approval states                                                                         |
+
+The `retry` class says whether repeating a request can help, and `disposition`
+says when a status polling loop should stop. Both exist so that a program can
+decide without guessing.
+
+Rows marked `exists: false` preserve the approved team reference and are
+excluded from the current V3 error enum.
+
+<a id="v3-integration"></a>
+
+### V3 integration details
+
+| Detail                            | What to do                                                                                                                             |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| V3 `GetInbox` retrieval           | returned messages are permanently removed from the inbox; store them immediately because they can only be retrieved once               |
+| The sender field in V3 `GetInbox` | it is named `Form`, not `From`. It is documented exactly that way so your code matches the real response                               |
+| V3 template status                | the API publishes states `1`–`3`, and only `2` is sendable; the panel separates two rejection states, but the API returns `3` for both |
+
+<a id="v3-requests"></a>
+
+### V3 request and schema details
+
+V3 requires `ApiKey` in GET query parameters or POST JSON. The `SendTokenSingle`
+parameters are `p1` through `p10` in both variants.
+
+`SendTokenSingleConcatParam` has GET and POST operations.
+Template values travel in one `p` string, separated by `;`.
+POST takes the key and values in the JSON body. `TemplateKey` is required in
+both variants; POST defines it as a non-null string, while GET declares it
+nullable. These declarations come from V3 Swagger.
+
+All 13 operations document the optional `source-app` header (at most 100
+characters), HTTP 429 and a default response. The header identifies the calling
+application and does not replace `ApiKey`. Clients must not assume every
+failure has the normal JSON envelope. The recipient arrays in `SendBulk`,
+`SendMultiple` and `SendTokenMulti` require 1–99 items. Response schemas represent nullable
+fields explicitly; inbox message IDs use `int64` and account credit uses the
+`decimal` format.
+
+<a id="v4"></a>
 
 ## V4 contract
 
@@ -183,74 +293,9 @@ in JSON. The `recipients` arrays in `Send`, `SendBulk`, `SendMultiple` and
 `name`; creation with contacts also requires a nonempty `contacts` array,
 and every contact requires `mobile`.
 
-## What you need to know about V3 responses
+<a id="v4-code-coverage"></a>
 
-Three V3 behaviours of the service that shape every integration:
-
-| Behaviour                                                          | What it means for you                                                                              |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| All 13 V3 operations document `200`, `429` and `default` responses | inspect `Success` when the normal envelope is present; HTTP errors may use another response format |
-| `ErrorCode` means something only on failure                        | until `Success` is `false`, reading it is meaningless                                              |
-| The key travels inside the request                                 | a query parameter on `GET`, a body field on `POST`, never a header                                 |
-
-All three V3 behaviours are described in full in the `info` section of
-[`openapi.yaml`](specs/v3/openapi.yaml).
-
-## Why the V3 code tables live outside the spec
-
-The V3 `ErrorCode` and `StatusCode` values are needed in two places: as an
-`enum` in the response schema, and as a "what does this number mean" table that the
-documentation, the examples and the MCP server render. Neither is enough on its
-own, and keeping the Persian text inside the `description` of an enum makes it
-practically unusable.
-
-So the V3 numbers stay in the spec, the text lives in `specs/v3/codes/`, and
-[`scripts/validate.py`](scripts/validate.py) fails if the two drift apart.
-
-## V3 code-table coverage
-
-| Table                                                         | What it holds                                                                                      |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [HTTP responses](specs/v3/codes/http-status.yaml)             | responses, schemas and examples for all 13 operations                                              |
-| [`error-codes.yaml`](specs/v3/codes/error-codes.yaml)         | 20 current error codes and one retained non-current row, with causes, remedies and `retry` classes |
-| [`status-codes.yaml`](specs/v3/codes/status-codes.yaml)       | 22 message states, `0` to `21`, each with a `disposition`                                          |
-| [`template-status.yaml`](specs/v3/codes/template-status.yaml) | 3 template approval states                                                                         |
-
-The `retry` class says whether repeating a request can help, and `disposition`
-says when a status polling loop should stop. Both exist so that a program can
-decide without guessing.
-
-Rows marked `exists: false` preserve the approved team reference and are
-excluded from the current V3 error enum.
-
-## V3 integration details
-
-| Detail                            | What to do                                                                                                                             |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| V3 `GetInbox` retrieval           | returned messages are permanently removed from the inbox; store them immediately because they can only be retrieved once               |
-| The sender field in V3 `GetInbox` | it is named `Form`, not `From`. It is documented exactly that way so your code matches the real response                               |
-| V3 template status                | the API publishes states `1`–`3`, and only `2` is sendable; the panel separates two rejection states, but the API returns `3` for both |
-
-## V3 request and schema details
-
-V3 requires `ApiKey` in GET query parameters or POST JSON. The `SendTokenSingle`
-parameters are `p1` through `p10` in both variants.
-
-`SendTokenSingleConcatParam` has GET and POST operations.
-Template values travel in one `p` string, separated by `;`.
-POST takes the key and values in the JSON body. `TemplateKey` is required in
-both variants; POST defines it as a non-null string, while GET declares it
-nullable. These declarations come from V3 Swagger.
-
-All 13 operations document the optional `source-app` header (at most 100
-characters), HTTP 429 and a default response. The header identifies the calling
-application and does not replace `ApiKey`. Clients must not assume every
-failure has the normal JSON envelope. The recipient arrays in `SendBulk`,
-`SendMultiple` and `SendTokenMulti` require 1–99 items. Response schemas represent nullable
-fields explicitly; inbox message IDs use `int64` and account credit uses the
-`decimal` format.
-
-## V4 code-table coverage
+### V4 code-table coverage
 
 | Table                                                                | Contents      |
 | -------------------------------------------------------------------- | ------------- |
@@ -265,6 +310,8 @@ fields explicitly; inbox message IDs use `int64` and account credit uses the
 The V4 `retry`, `disposition` and `sendable` fields are `null` where no
 V4-specific policy is confirmed. These values do not inherit V3 policies.
 The HTTP inventory preserves each operation's response schemas and examples.
+
+<a id="validation"></a>
 
 ## Validation
 
@@ -291,6 +338,8 @@ The validator reports verification warnings separately from errors.
 Its `--strict` option also fails on warnings; `--gaps` lists the code rows
 without independent confirmation.
 
+<a id="consumers"></a>
+
 ## Consumers
 
 | Consumer                                                          | Input                           |
@@ -299,10 +348,14 @@ without independent confirmation.
 | [Our language example repositories](https://github.com/Mojeshahr) | Method and field contracts      |
 | MCP server and client generators                                  | Operations, schemas and codes   |
 
+<a id="maintenance"></a>
+
 ## Maintenance
 
 We track contract defects, implementation discrepancies and technical questions
 in [Issues](https://github.com/Mojeshahr/sms-webservice-spec/issues).
+
+<a id="license"></a>
 
 ## License
 
